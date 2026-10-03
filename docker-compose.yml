@@ -1,0 +1,72 @@
+name: scmaf
+
+services:
+
+  front:
+    build:
+      context: ../TEDUND1BESNOTT1GR6_FRONT
+    container_name: scmaf-front
+    ports:
+      - "${FRONT_PORT:-80}:80"
+    networks:
+      - publica
+      - interna
+    depends_on:
+      - back
+    restart: unless-stopped
+
+  back:
+    build:
+      context: .
+    container_name: scmaf-back
+    expose:
+      - "8080"
+    networks:
+      - interna
+      - dados
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILE:-dev}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${DB_NAME}
+      SPRING_DATASOURCE_USERNAME: ${DB_USER}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASS}
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      TZ: America/Bahia
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    container_name: scmaf-db
+    expose:
+      - "5432"
+    networks:
+      - dados
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASS}
+      TZ: America/Bahia
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+networks:
+  publica:
+    name: scmaf_publica
+  interna:
+    name: scmaf_interna
+    internal: true
+  dados:
+    name: scmaf_dados
+    internal: true
+
+volumes:
+  pgdata:
+    name: scmaf_pgdata
