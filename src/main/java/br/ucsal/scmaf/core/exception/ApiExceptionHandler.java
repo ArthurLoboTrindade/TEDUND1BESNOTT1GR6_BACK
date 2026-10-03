@@ -265,6 +265,24 @@ public class ApiExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErroResponse> tratarNaoPrevisto(Exception ex,
                                                           HttpServletRequest requisicao) {
+
+        if (ex instanceof org.springframework.web.ErrorResponse erroSpring
+                && !erroSpring.getStatusCode().is5xxServerError()) {
+            int status = erroSpring.getStatusCode().value();
+            log.warn("Requisicao recusada em {} {}: {} {}",
+                    requisicao.getMethod(), requisicao.getRequestURI(), status, ex.getMessage());
+            String erro = HttpStatus.resolve(status) != null
+                    ? HttpStatus.resolve(status).getReasonPhrase()
+                    : "Requisicao recusada";
+            return ResponseEntity
+                    .status(status)
+                    .body(ErroResponse.de(
+                            status,
+                            erro,
+                            "A requisicao nao pode ser atendida.",
+                            requisicao.getRequestURI()));
+        }
+
         log.error("Erro nao tratado em {} {}",
                 requisicao.getMethod(), requisicao.getRequestURI(), ex);
 
