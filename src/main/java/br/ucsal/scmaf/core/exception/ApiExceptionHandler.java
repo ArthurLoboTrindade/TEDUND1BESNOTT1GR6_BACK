@@ -214,6 +214,19 @@ public class ApiExceptionHandler {
                         requisicao.getRequestURI()));
     }
 
+    @ExceptionHandler(org.springframework.security.web.csrf.CsrfException.class)
+    public ResponseEntity<ErroResponse> tratarCsrf(org.springframework.security.web.csrf.CsrfException ex,
+                                                   HttpServletRequest requisicao) {
+        log.warn("CSRF recusado em {} {}", requisicao.getMethod(), requisicao.getRequestURI());
+
+        return ResponseEntity
+                .status(HttpStatus.FORBIDDEN)
+                .body(ErroResponse.de(
+                        HttpStatus.FORBIDDEN.value(),
+                        "Acesso negado",
+                        "Token de seguranca ausente ou invalido. Recarregue a pagina.",
+                        requisicao.getRequestURI()));
+    }
     // ------------------------------------------------------------ 409
 
     /**
