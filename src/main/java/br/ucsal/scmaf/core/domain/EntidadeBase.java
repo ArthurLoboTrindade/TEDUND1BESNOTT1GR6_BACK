@@ -8,7 +8,6 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.MappedSuperclass;
 
-import br.ucsal.scmaf.acesso.domain.Usuario;
 
 @MappedSuperclass
 public abstract class EntidadeBase implements Inativavel, Auditavel {
@@ -23,7 +22,7 @@ public abstract class EntidadeBase implements Inativavel, Auditavel {
 
 	private LocalDateTime atualizadoEm;
 
-	private Usuario atualizadoPor;
+	private Long atualizadoPor;
 
 	protected EntidadeBase() {
 	}

@@ -6,6 +6,6 @@ public enum Perfil {
 	USUARIO;
 
 	public String authority() {
-
+		return "ROLE_" + name();
 	}
 }
