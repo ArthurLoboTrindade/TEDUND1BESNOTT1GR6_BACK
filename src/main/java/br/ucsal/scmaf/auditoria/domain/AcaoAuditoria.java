@@ -1,0 +1,17 @@
+package br.ucsal.scmaf.auditoria.domain;
+
+public enum AcaoAuditoria {
+	LOGIN, 
+	LOGIN_FALHA, 
+	LOGOUT, 
+	CRIACAO, 
+	ALTERACAO, 
+	INATIVACAO, 
+	REATIVACAO, 
+	EXCLUSAO, 
+	APROVACAO, 
+	REPROVACAO,
+	CANCELAMENTO, 
+	LIBERACAO, 
+	EMISSAO_RELATORIO
+}
