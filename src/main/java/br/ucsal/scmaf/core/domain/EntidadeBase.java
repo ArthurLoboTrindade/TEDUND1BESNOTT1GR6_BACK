@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import br.ucsal.scmaf.core.exception.RegraNegocioException;
 import jakarta.persistence.Column;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -109,6 +110,9 @@ public abstract class EntidadeBase implements Inativavel, Auditavel {
 
 	@Override
 	public void reativar() {
+		if (estaAtiva()) {
+			throw new RegraNegocioException(nomeEntidade() + " ja esta ativo(a).");
+		}
 		this.status = StatusCadastro.ATIVO;
 	}
 
