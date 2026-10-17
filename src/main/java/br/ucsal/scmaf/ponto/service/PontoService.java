@@ -2,8 +2,11 @@ package br.ucsal.scmaf.ponto.service;
 
 import java.util.Map;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import br.ucsal.scmaf.core.exception.RegraNegocioException;
 import br.ucsal.scmaf.core.service.BaseService;
@@ -26,6 +29,33 @@ public class PontoService extends BaseService<PontoMonitoramento> {
     public PontoService(PontoRepository pontos) {
         super(pontos, "Ponto de monitoramento");
         this.pontos = pontos;
+    }
+
+    /**
+     * As listas do ponto (equipamentos, softwares e especies) sao carregadas "sob demanda" (LAZY).
+     * Com open-in-view desligado, o controller monta o JSON DEPOIS que a transacao fechou;
+     * por isso as listas sao carregadas aqui, ainda dentro da transacao.
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public PontoMonitoramento buscarPorId(Long id) {
+        PontoMonitoramento ponto = super.buscarPorId(id);
+        carregarListas(ponto);
+        return ponto;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<PontoMonitoramento> listar(Map<String, String> filtro, Pageable pageable) {
+        Page<PontoMonitoramento> pagina = super.listar(filtro, pageable);
+        pagina.forEach(PontoService::carregarListas);
+        return pagina;
+    }
+
+    /** Os getters devolvem copias (List.copyOf), e copiar percorre a lista: isso a carrega do banco. */
+    private static void carregarListas(PontoMonitoramento ponto) {
+        ponto.getEquipamentos();
+        ponto.getSoftwares().forEach(software -> software.getEspeciesAtividades());
     }
 
     /** RN21: sigla unica. Na edicao, a propria sigla do ponto nao conta como repetida. */
