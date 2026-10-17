@@ -4,6 +4,7 @@ import br.ucsal.scmaf.core.domain.EntidadeBase;
 import br.ucsal.scmaf.core.service.BaseService;
 import br.ucsal.scmaf.core.web.dto.PageResponse;
 
+import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -44,7 +45,7 @@ public abstract class BaseController<T extends EntidadeBase, REQ, RES> {
 
     @PostMapping
     public ResponseEntity<RES> criar(
-            @RequestBody REQ request) {
+            @Valid @RequestBody REQ request) {
 
         T entidade = toEntity(request);
 
@@ -58,7 +59,7 @@ public abstract class BaseController<T extends EntidadeBase, REQ, RES> {
     @PutMapping("/{id}")
     public ResponseEntity<RES> atualizar(
             @PathVariable Long id,
-            @RequestBody REQ request) {
+            @Valid @RequestBody REQ request) {
 
         T entidade = toEntity(request);
 
@@ -70,12 +71,12 @@ public abstract class BaseController<T extends EntidadeBase, REQ, RES> {
     @PatchMapping("/{id}/inativar")
     public ResponseEntity<Void> inativar(
             @PathVariable Long id,
-            @RequestBody InativacaoRequest request) {
+            @RequestBody(required = false) InativacaoRequest request) {
 
         service.inativar(
                 id,
-                request.motivo(),
-                request.descricao()
+                request == null ? null : request.motivo(),
+                request == null ? null : request.descricao()
         );
 
         return ResponseEntity.noContent().build();
