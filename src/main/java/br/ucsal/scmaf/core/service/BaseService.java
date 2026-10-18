@@ -75,16 +75,26 @@ public abstract class BaseService<T extends EntidadeBase> {
         return repository.saveAndFlush(existente);
     }
 
+    @Transactional
     public void inativar(Long id, String motivo, String descricao) {
         T entidade = buscarPorId(id);
-        entidade.inativar(motivo);
+        aoInativar(entidade, motivo, descricao);
         repository.save(entidade);
     }
 
+    protected void aoInativar(T entidade, String motivo, String descricao) {
+        entidade.inativar(motivo);
+    }
+
+    @Transactional
     public void reativar(Long id) {
         T entidade = buscarPorId(id);
-        entidade.reativar(); 
+        aoReativar(entidade);
         repository.save(entidade);
+    }
+
+    protected void aoReativar(T entidade) {
+        entidade.reativar(); 
     }
 
     public void excluir(Long id) {
