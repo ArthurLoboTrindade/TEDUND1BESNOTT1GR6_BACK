@@ -5,7 +5,7 @@ import br.ucsal.scmaf.auditoria.domain.LogAuditoria;
 import br.ucsal.scmaf.auditoria.dto.FiltroAuditoria;
 import br.ucsal.scmaf.auditoria.dto.LogAuditoriaResponse;
 import br.ucsal.scmaf.auditoria.service.AuditoriaService;
-import br.ucsal.scmaf.core.web.PageResponse;
+import br.ucsal.scmaf.core.web.dto.PageResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
