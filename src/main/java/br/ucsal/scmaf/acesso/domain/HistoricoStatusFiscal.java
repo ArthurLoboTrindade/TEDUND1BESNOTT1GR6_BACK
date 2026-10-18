@@ -34,7 +34,7 @@ public class HistoricoStatusFiscal {
     @Column(columnDefinition = "TEXT")
     private String descricao;
 
-    /** RNF23: data gerada no servidor. */
+    /** RNF22: data gerada no servidor. */
     @Column(nullable = false)
     private LocalDateTime data;
 

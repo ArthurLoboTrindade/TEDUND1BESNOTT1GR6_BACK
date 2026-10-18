@@ -4,7 +4,6 @@ import br.ucsal.scmaf.core.domain.EntidadeBase;
 import br.ucsal.scmaf.core.domain.StatusCadastro;
 import br.ucsal.scmaf.core.exception.RegraNegocioException;
 import jakarta.persistence.*;
-import org.hibernate.annotations.Audited;
 
 import java.util.Collections;
 import java.util.HashSet;
@@ -12,7 +11,7 @@ import java.util.Map;
 import java.util.Set;
 
 @Entity
-@Audited.Table(name = "usuario")
+@Table(name = "usuario")
 public class Usuario extends EntidadeBase {
 
     @Column(nullable = false, length = 120, unique = true)
