@@ -38,7 +38,6 @@ public abstract class EntidadeBase implements Inativavel, Auditavel {
 	protected EntidadeBase() {
 	}
 
-	/** RN22: data de cadastro gerada pelo servidor, nunca pelo cliente. */
 	@PrePersist
 	protected void aoCriar() {
 		this.dataCadastro = LocalDateTime.now();
@@ -72,12 +71,10 @@ public abstract class EntidadeBase implements Inativavel, Auditavel {
 		return atualizadoPor;
 	}
 
-	/** Registra o id do usuario responsavel pela ultima alteracao. */
 	public void registrarAutor(Long usuarioId) {
 		this.atualizadoPor = usuarioId;
 	}
 
-	/** Usado pelas subclasses ao implementar inativar(). */
 	protected void definirStatus(StatusCadastro novo) {
 		this.status = novo;
 	}
@@ -96,7 +93,6 @@ public abstract class EntidadeBase implements Inativavel, Auditavel {
 		return String.valueOf(id);
 	}
 
-	/** Nunca null: a auditoria consome este mapa. Subclasses podem sobrescrever e acrescentar campos. */
 	@Override
 	public Map<String, Object> estadoAtual() {
 		Map<String, Object> estado = new LinkedHashMap<>();
@@ -118,4 +114,5 @@ public abstract class EntidadeBase implements Inativavel, Auditavel {
 
 	@Override
 	public abstract boolean podeSerExcluida();
+
 }

@@ -9,5 +9,6 @@ public interface Auditavel {
     String identificador();
 
     Map<String, Object> estadoAtual();
+
 }
 
