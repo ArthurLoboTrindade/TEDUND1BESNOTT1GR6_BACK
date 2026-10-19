@@ -1,5 +1,7 @@
 package br.ucsal.scmaf.config;
 
+import br.ucsal.scmaf.acesso.service.UsuarioAutenticado;
+import br.ucsal.scmaf.auditoria.service.AuditoriaService;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -30,8 +32,8 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain filterChain(HttpSecurity http,
-                                    @Qualifier("handlerExceptionResolver") HandlerExceptionResolver resolver,
-                                    SecurityContextRepository securityContextRepository) throws Exception {
+									@Qualifier("handlerExceptionResolver") HandlerExceptionResolver resolver,
+									SecurityContextRepository securityContextRepository, AuditoriaService auditoriaService) throws Exception {
         http
                 .securityContext(ctx -> ctx.securityContextRepository(securityContextRepository))
 
@@ -77,6 +79,11 @@ public class SecurityConfig {
 
                 .logout(logout -> logout
                         .logoutUrl("/api/auth/logout")
+						.addLogoutHandler((req, res, autenticacao) -> {
+							if (autenticacao != null && autenticacao.getPrincipal() instanceof UsuarioAutenticado u) {
+								auditoriaService.registrarLogout(u.getId());
+							}
+						})
                         .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT))
                         .deleteCookies("JSESSIONID"))
 
