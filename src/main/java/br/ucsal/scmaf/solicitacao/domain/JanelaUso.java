@@ -1,8 +1,9 @@
 package br.ucsal.scmaf.solicitacao.domain;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
-
+import java.time.Duration;
 import br.ucsal.scmaf.core.exception.RegraNegocioException;
 
 
@@ -24,7 +25,18 @@ public record JanelaUso(LocalDate data, LocalTime inicio, LocalTime fim) {
             throw new RegraNegocioException("A hora de fim deve ser maior que a hora de início");
         }
     }
+    public boolean estaNoPassado(LocalDateTime agora) {
+        if (agora == null) {
+            throw new RegraNegocioException("O parâmetro 'agora' não pode ser nulo");
+        }
+        LocalDateTime inicioDateTime = LocalDateTime.of(this.data, this.inicio);
+        return inicioDateTime.isBefore(agora);
+    }
 
+    public long duracaoEmMinutos(){
+        return Duration.between(inicio, fim).toMinutes(); 
+    }
+    
     public boolean conflitaCom(JanelaUso outra) {
         return this.data.equals(outra.data) && (this.inicio.isBefore(outra.fim) && this.fim.isAfter(outra.inicio));
     }
