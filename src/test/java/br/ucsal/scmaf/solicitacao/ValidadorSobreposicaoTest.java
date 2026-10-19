@@ -10,7 +10,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import br.ucsal.scmaf.core.exception.RegraNegocioException;
 import br.ucsal.scmaf.solicitacao.domain.JanelaUso;
-import br.ucsal.scmaf.solicitacao.domain.service.ValidadorSobreposicao;
+import br.ucsal.scmaf.solicitacao.service.ValidadorSobreposicao;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;  
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -94,5 +94,22 @@ public class ValidadorSobreposicaoTest {
         assertThrows(RegraNegocioException.class, () -> validador.validar(nova, List.of(existente)));
     }
 
-    
+
+    @Test
+    void devePermitirQuandoTerminaExatamenteNoInicioDaExistente() {   // caso 7
+        JanelaUso nova = new JanelaUso(dataTeste, LocalTime.of(5, 0), LocalTime.of(7, 0));
+        JanelaUso existente = new JanelaUso(dataTeste, LocalTime.of(7, 0), LocalTime.of(9, 30));
+        assertDoesNotThrow(() -> validador.validar(nova, List.of(existente)));
+    }
+
+    @Test
+    void deveGerarConflitoComASegundaDeDuasExistentes() {            // caso 10
+        JanelaUso nova = new JanelaUso(dataTeste, LocalTime.of(14, 0), LocalTime.of(16, 0));
+        JanelaUso primeira = new JanelaUso(dataTeste, LocalTime.of(7, 0), LocalTime.of(9, 30));
+        JanelaUso segunda = new JanelaUso(dataTeste, LocalTime.of(13, 0), LocalTime.of(15, 0));
+
+        RegraNegocioException e = assertThrows(RegraNegocioException.class,
+                () -> validador.validar(nova, List.of(primeira, segunda)));
+        assertEquals("Conflito com reserva já aprovada em 13/03/2026 das 13:00 às 15:00", e.getMessage());
+    }
 }
