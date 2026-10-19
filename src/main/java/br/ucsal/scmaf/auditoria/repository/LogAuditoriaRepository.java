@@ -20,11 +20,11 @@ public interface LogAuditoriaRepository
 
         LocalDateTime inicio = filtro.inicio() != null
                 ? filtro.inicio().atStartOfDay()
-                : null;
+                : LocalDateTime.of(1970, 1, 1, 0, 0);
 
         LocalDateTime fim = filtro.fim() != null
                 ? filtro.fim().plusDays(1).atStartOfDay()
-                : null;
+                : LocalDateTime.of(9999, 12, 31, 0, 0);
 
         return buscar(
                 inicio,
@@ -39,8 +39,8 @@ public interface LogAuditoriaRepository
     @Query("""
             SELECT l
             FROM LogAuditoria l
-            WHERE (:inicio IS NULL OR l.dataHora >= :inicio)
-              AND (:fim IS NULL OR l.dataHora < :fim)
+            WHERE l.dataHora >= :inicio
+              AND l.dataHora < :fim
               AND (:usuarioId IS NULL OR l.usuarioId = :usuarioId)
               AND (:entidade IS NULL OR l.entidade = :entidade)
               AND (:acao IS NULL OR l.acao = :acao)

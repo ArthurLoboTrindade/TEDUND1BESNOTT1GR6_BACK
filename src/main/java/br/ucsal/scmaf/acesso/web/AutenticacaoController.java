@@ -83,7 +83,7 @@ public class AutenticacaoController {
 
         UsuarioAutenticado usuario = (UsuarioAutenticado) autenticacao.getPrincipal();
         log.info("Login de '{}' a partir de {}", usuario.getUsername(), request.getRemoteAddr());
-        auditoriaService.registrarLogin(true, usuario.getNome(), usuario.getId());
+        auditoriaService.registrarLogin(true, usuario.getUsername(), usuario.getId());
         return ResponseEntity.ok(UsuarioLogadoResponse.de(usuario));
     }
 
