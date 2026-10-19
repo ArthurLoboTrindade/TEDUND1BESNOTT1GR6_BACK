@@ -7,6 +7,7 @@ import br.ucsal.scmaf.core.domain.EntidadeBase;
 import br.ucsal.scmaf.core.domain.StatusCadastro;
 import br.ucsal.scmaf.core.exception.RegraNegocioException;
 import jakarta.persistence.*;
+import br.ucsal.scmaf.acesso.domain.Contato;
 
 @Entity
 @Table(name = "uc")
@@ -79,11 +80,14 @@ public class UnidadeConservacao extends EntidadeBase {
 
     @Override
     public Map<String, Object> estadoAtual() {
-        return Map.of(
-            "sigla", String.valueOf(sigla),
-            "nome", String.valueOf(nome),
-            "gestor", gestor == null ? "" : String.valueOf(gestor.getNome()),
-            "orgaoGestorId", String.valueOf(orgaoGestor.getId()));
+        Map<String, Object> estado = super.estadoAtual();
+        estado.put("sigla", sigla);
+        estado.put("nome", nome);
+        estado.put("email", contato == null ? null : contato.getEmail());
+        estado.put("telefone", contato == null ? null : contato.getTelefone());
+        estado.put("gestor", gestor == null ? null : gestor.getNome());
+        estado.put("orgaoGestorId", orgaoGestor == null ? null : orgaoGestor.getId());
+        return estado;
     }
 
     private static String normalizarSigla(String s) {
