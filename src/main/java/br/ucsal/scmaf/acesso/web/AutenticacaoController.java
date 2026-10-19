@@ -1,7 +1,9 @@
 package br.ucsal.scmaf.acesso.web;
 
 import br.ucsal.scmaf.acesso.dto.LoginRequest;
+import br.ucsal.scmaf.acesso.dto.TrocaSenhaRequest;
 import br.ucsal.scmaf.acesso.dto.UsuarioLogadoResponse;
+import br.ucsal.scmaf.acesso.service.TrocaSenhaService;
 import br.ucsal.scmaf.acesso.service.UsuarioAutenticado;
 import br.ucsal.scmaf.core.web.dto.ErroResponse;
 import jakarta.servlet.http.HttpServletRequest;
@@ -21,11 +23,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.context.SecurityContextHolderStrategy;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfToken;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 
 @RestController
@@ -36,12 +34,14 @@ public class AutenticacaoController {
 
     private final AuthenticationManager authenticationManager;
     private final SecurityContextRepository securityContextRepository;
+    private final TrocaSenhaService trocaSenha;
     private final SecurityContextHolderStrategy contexto = SecurityContextHolder.getContextHolderStrategy();
 
     public AutenticacaoController(AuthenticationManager authenticationManager,
-                                  SecurityContextRepository securityContextRepository) {
+                                  SecurityContextRepository securityContextRepository, TrocaSenhaService trocaSenha) {
         this.authenticationManager = authenticationManager;
         this.securityContextRepository = securityContextRepository;
+        this.trocaSenha = trocaSenha;
     }
 
     @GetMapping("/csrf")
@@ -85,5 +85,13 @@ public class AutenticacaoController {
     @GetMapping("/me")
     public UsuarioLogadoResponse me(@AuthenticationPrincipal UsuarioAutenticado usuario) {
         return UsuarioLogadoResponse.de(usuario);
+    }
+
+    @PutMapping("/senha")
+    public ResponseEntity<Void> trocarSenha(@AuthenticationPrincipal UsuarioAutenticado usuario,
+                                            @Valid @RequestBody TrocaSenhaRequest dados) {
+        trocaSenha.trocar(usuario.getId(), dados.senhaAtual(), dados.novaSenha());
+        log.info("Senha alterada por '{}'", usuario.getUsername());
+        return ResponseEntity.noContent().build();
     }
 }
