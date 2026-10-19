@@ -3,6 +3,7 @@ package br.ucsal.scmaf.solicitacao.domain;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.Objects;
 import java.time.Duration;
 import br.ucsal.scmaf.core.exception.RegraNegocioException;
 
@@ -22,15 +23,13 @@ public record JanelaUso(LocalDate data, LocalTime inicio, LocalTime fim) {
         }
 
         if (!fim.isAfter(inicio)) {
-            throw new RegraNegocioException("A hora de fim deve ser maior que a hora de início");
+            throw new RegraNegocioException("A hora de fim deve ser maior que a hora de início. A janela fica no mesmo dia e não pode cruzar a meia-noite");
         }
     }
     public boolean estaNoPassado(LocalDateTime agora) {
-        if (agora == null) {
-            throw new RegraNegocioException("O parâmetro 'agora' não pode ser nulo");
-        }
+        Objects.requireNonNull(agora, "agora");
         LocalDateTime inicioDateTime = LocalDateTime.of(this.data, this.inicio);
-        return inicioDateTime.isBefore(agora);
+    return inicioDateTime.isBefore(agora);
     }
 
     public long duracaoEmMinutos(){

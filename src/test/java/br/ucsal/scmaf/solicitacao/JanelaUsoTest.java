@@ -6,7 +6,6 @@ import java.time.LocalDateTime;
 
 import br.ucsal.scmaf.solicitacao.domain.JanelaUso;
 
-import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import br.ucsal.scmaf.core.exception.RegraNegocioException;
 import static org.junit.jupiter.api.Assertions.*;
@@ -68,8 +67,10 @@ public class JanelaUsoTest {
 
     @Test
     void caso9_cruzaMeiaNoite() {
-        assertThrows(RegraNegocioException.class, 
+        RegraNegocioException exception = assertThrows(RegraNegocioException.class, 
             () -> new JanelaUso(dataTeste, LocalTime.of(23, 0), LocalTime.of(0, 30)));
+           String mensagem = exception.getMessage().toLowerCase();
+        assertTrue(mensagem.contains("meia-noite"), "A mensagem de erro deve conter 'meia-noite'");
     }
     
 }
