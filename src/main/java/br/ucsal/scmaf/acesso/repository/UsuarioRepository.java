@@ -8,4 +8,5 @@ import java.util.Optional;
 public interface UsuarioRepository extends BaseRepository<Usuario> {
 
     Optional<Usuario> findByLogin(String login);
+    boolean existsByLoginIgnoreCase(String login);
 }
