@@ -1,4 +1,4 @@
-package br.ucsal.scmaf.acesso.domain;
+package br.ucsal.scmaf.core.domain;
 
 import java.util.Objects;
 

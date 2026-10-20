@@ -1,6 +1,6 @@
 package br.ucsal.scmaf.acesso.web;
 
-import br.ucsal.scmaf.acesso.domain.Contato;
+import br.ucsal.scmaf.core.domain.Contato;
 import br.ucsal.scmaf.acesso.domain.Usuario;
 import br.ucsal.scmaf.acesso.dto.UsuarioRequest;
 import br.ucsal.scmaf.acesso.dto.UsuarioResponse;

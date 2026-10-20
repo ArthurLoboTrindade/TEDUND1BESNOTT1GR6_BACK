@@ -21,7 +21,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import br.ucsal.scmaf.acesso.domain.Contato;
+import br.ucsal.scmaf.core.domain.Contato;
 import br.ucsal.scmaf.acesso.domain.Perfil;
 import br.ucsal.scmaf.acesso.domain.Usuario;
 import br.ucsal.scmaf.acesso.repository.CredencialUsuario;

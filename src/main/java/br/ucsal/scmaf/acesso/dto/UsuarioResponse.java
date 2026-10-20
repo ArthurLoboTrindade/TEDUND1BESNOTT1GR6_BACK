@@ -3,7 +3,7 @@ package br.ucsal.scmaf.acesso.dto;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import br.ucsal.scmaf.acesso.domain.Contato;
+import br.ucsal.scmaf.core.domain.Contato;
 import br.ucsal.scmaf.acesso.domain.Perfil;
 import br.ucsal.scmaf.acesso.domain.Usuario;
 import br.ucsal.scmaf.core.domain.StatusCadastro;
