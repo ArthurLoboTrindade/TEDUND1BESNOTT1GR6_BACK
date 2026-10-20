@@ -90,7 +90,7 @@ class FiscalServiceTest {
 
     @Test
     void criarComMatriculaRepetidaRecusa() {
-        when(fiscais.existsByMatricula("F-9")).thenReturn(true);
+        when(fiscais.existsByMatriculaIgnoreCase("F-9")).thenReturn(true);
 
         assertThatThrownBy(() -> service.criar(fiscal(null, "$2a$10$x", "F-9")))
                 .isInstanceOf(RegraNegocioException.class)
@@ -128,7 +128,7 @@ class FiscalServiceTest {
     @Test
     void editarComMatriculaDeOutroFiscalRecusa() {
         when(fiscais.findById(1L)).thenReturn(Optional.of(fiscal(1L, "$2a$10$x", "F-1")));
-        when(fiscais.existsByMatriculaAndIdNot("F-2", 1L)).thenReturn(true);
+        when(fiscais.existsByMatriculaIgnoreCaseAndIdNot("F-2", 1L)).thenReturn(true);
 
         assertThatThrownBy(() -> service.atualizar(1L, fiscal(null, null, "F-2")))
                 .isInstanceOf(RegraNegocioException.class)
