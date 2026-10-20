@@ -6,7 +6,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import br.ucsal.scmaf.acesso.domain.Contato;
+import br.ucsal.scmaf.core.domain.Contato;
 import br.ucsal.scmaf.cadastro.domain.OrgaoAmbientalGestor;
 import br.ucsal.scmaf.cadastro.domain.Responsavel;
 import br.ucsal.scmaf.cadastro.domain.UnidadeConservacao;
@@ -58,7 +58,7 @@ public class UnidadeConservacaoService extends BaseService<UnidadeConservacao> {
 
 		String nome = filtro.get("nome");
 		if (nome != null) {
-			String padrao = "%" + nome.toLowerCase() + "%";
+			String padrao = "%" + nome.trim().toLowerCase() + "%";
 			spec = spec.and((root, q, cb) -> cb.like(cb.lower(root.get("nome")), padrao));
 		}
 

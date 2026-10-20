@@ -1,10 +1,13 @@
 package br.ucsal.scmaf.acesso.domain;
 
+import br.ucsal.scmaf.core.domain.Contato;
 import br.ucsal.scmaf.core.domain.StatusCadastro;
 import br.ucsal.scmaf.core.exception.RegraNegocioException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
+import br.ucsal.scmaf.cadastro.domain.OrgaoAmbientalGestor;
+import br.ucsal.scmaf.cadastro.domain.Responsavel;
+import br.ucsal.scmaf.cadastro.domain.UnidadeConservacao;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -13,11 +16,23 @@ class FiscalTest {
 
     private Fiscal fiscal;
 
+    private static UnidadeConservacao uc() {
+        OrgaoAmbientalGestor oag = new OrgaoAmbientalGestor("OAG", "Orgao", null, new Responsavel("Diretor", null, null, null));
+        return new UnidadeConservacao("UC", "Unidade", null, new Responsavel("Gestor", null, null, null), oag);
+    }
+
+    @Test
+    void fiscalSemUcERecusado() {                             // RN05
+        Usuario outro = new Usuario("outro@scmaf.local", "$2b$10$hash", "Outro",
+                new Contato("outro@scmaf.local", null), Set.of(Perfil.COLABORADOR));
+        assertThrows(RegraNegocioException.class, () -> new Fiscal(outro, "F-002", null));
+    }
+
     @BeforeEach
     void preparar() {
         Usuario usuario = new Usuario("fiscal@scmaf.local", "$2b$10$hash", "Fiscal de teste",
                 new Contato("fiscal@scmaf.local", null), Set.of(Perfil.COLABORADOR));
-        fiscal = new Fiscal(usuario, "F-001", null);
+        fiscal = new Fiscal(usuario, "F-001", uc());
     }
 
     @Test

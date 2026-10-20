@@ -3,7 +3,7 @@ package br.ucsal.scmaf.cadastro.web;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import br.ucsal.scmaf.acesso.domain.Contato;
+import br.ucsal.scmaf.core.domain.Contato;
 import br.ucsal.scmaf.cadastro.domain.Responsavel;
 import br.ucsal.scmaf.cadastro.domain.UnidadeConservacao;
 import br.ucsal.scmaf.cadastro.dto.ContatoDTO;

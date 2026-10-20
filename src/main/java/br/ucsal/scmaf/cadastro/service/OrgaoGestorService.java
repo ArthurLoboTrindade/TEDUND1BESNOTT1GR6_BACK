@@ -8,7 +8,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import br.ucsal.scmaf.acesso.domain.Contato;
+import br.ucsal.scmaf.core.domain.Contato;
 import br.ucsal.scmaf.cadastro.domain.Coordenadoria;
 import br.ucsal.scmaf.cadastro.domain.OrgaoAmbientalGestor;
 import br.ucsal.scmaf.cadastro.domain.Responsavel;
@@ -52,12 +52,12 @@ public class OrgaoGestorService extends BaseService<OrgaoAmbientalGestor> {
         Specification<OrgaoAmbientalGestor> spec = super.especificacao(filtro); 
         String sigla = filtro.get("sigla");
         if (sigla != null) {
-            String padrao = "%" + sigla.toLowerCase() + "%";
+            String padrao = "%" + sigla.trim().toLowerCase() + "%";
             spec = spec.and((root, q, cb) -> cb.like(cb.lower(root.get("sigla")), padrao));
         }
         String nome = filtro.get("nome");
         if (nome != null) {
-            String padrao = "%" + nome.toLowerCase() + "%";
+            String padrao = "%" + nome.trim().toLowerCase() + "%";
             spec = spec.and((root, q, cb) -> cb.like(cb.lower(root.get("nome")), padrao));
         }
         return spec;
