@@ -1,5 +1,108 @@
 package br.ucsal.scmaf.solicitacao.domain;
 
+import java.time.LocalDateTime;
+
+import br.ucsal.scmaf.acesso.domain.Usuario;
+import br.ucsal.scmaf.core.exception.RegraNegocioException;
+import br.ucsal.scmaf.ponto.domain.PontoMonitoramento;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Inheritance;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+
+@Entity 
+@Table (name = "solicitacao")
+@Inheritance (strategy = jakarta.persistence.InheritanceType.JOINED)
 public abstract class Solicitacao {
+
+    @Id 
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id ;
+
+    @Column(name = "data_solicitacao", nullable = false, updatable = false)
+    private LocalDateTime dataSolicitacao;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private StatusSolicitacao status;
+
+    @Column(columnDefinition = "TEXT")
+    private String justificativa;
+
+    @Column(name = "data_avaliacao")
+    private LocalDateTime dataAvaliacao;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "solicitante_id", nullable = false)
+    private Usuario solicitante;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "avaliador_id")
+    private Usuario avaliador;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "ponto_id", nullable = false)
+    private PontoMonitoramento ponto;
+
+
+    protected Solicitacao() {
+    }
+
+
+    public Solicitacao(PontoMonitoramento ponto, Usuario solicitante) {
+        if (ponto == null) {
+            throw new RegraNegocioException("O ponto de monitoramento é obrigatório.");
+        }
+        if (!ponto.estaAtiva()) { // RN20: ponto inativo não recebe solicitação
+            throw new RegraNegocioException("Ponto de monitoramento inativo não pode receber solicitações.");
+        }
+        if (solicitante == null) {
+            throw new RegraNegocioException("O solicitante é obrigatório.");
+        }
+        this.ponto = ponto;
+        this.solicitante = solicitante;
+        this.dataSolicitacao = LocalDateTime.now(); // RN22: data do servidor
+        this.status = StatusSolicitacao.PENDENTE;
+    }
+
+
+
+    public boolean estaPendente() {
+        return StatusSolicitacao.PENDENTE.equals(this.status);
+    }
+
+    public boolean podeSerEditada() {
+        return estaPendente(); // RN19
+    }
+
+    public void cancelar() {
+        if (!this.status.podeIrPara(StatusSolicitacao.CANCELADA)) {
+            throw new RegraNegocioException("Apenas solicitações em estado PENDENTE podem ser canceladas.");
+        }
+        this.status = StatusSolicitacao.CANCELADA;
+    }
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+    public LocalDateTime getDataSolicitacao() { return dataSolicitacao; }
+    public StatusSolicitacao getStatus() { return status; }
+    public void setStatus(StatusSolicitacao status) { this.status = status; }
+    public String getJustificativa() { return justificativa; }
+    public void setJustificativa(String justificativa) { this.justificativa = justificativa; }
+    public LocalDateTime getDataAvaliacao() { return dataAvaliacao; }
+    public void setDataAvaliacao(LocalDateTime dataAvaliacao) { this.dataAvaliacao = dataAvaliacao; }
+    public Usuario getSolicitante() { return solicitante; }
+    public void setSolicitante(Usuario solicitante) { this.solicitante = solicitante; }
+    public Usuario getAvaliador() { return avaliador; }
+    public void setAvaliador(Usuario avaliador) { this.avaliador = avaliador; }
+    public PontoMonitoramento getPonto() { return ponto; }
+    public void setPonto(PontoMonitoramento ponto) { this.ponto = ponto; }
 
 }

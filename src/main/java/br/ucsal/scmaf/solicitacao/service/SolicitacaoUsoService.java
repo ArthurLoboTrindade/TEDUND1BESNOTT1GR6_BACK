@@ -12,7 +12,7 @@ import br.ucsal.scmaf.ponto.domain.PontoMonitoramento;
 import br.ucsal.scmaf.ponto.repository.PontoRepository;
 import br.ucsal.scmaf.solicitacao.domain.SolicitacaoUso;
 import br.ucsal.scmaf.solicitacao.repository.SolicitacaoUsoRepository;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 
 
 @Service 
