@@ -26,7 +26,6 @@ public class TipoManejo extends EntidadeBase {
         alterar(nome, descricao);
     }
 
-    /** Nome sem espacos nas pontas; descricao em branco vira null. */
     public void alterar(String nome, String descricao) {
         this.nome = nome == null ? null : nome.trim();
         this.descricao = descricao == null || descricao.isBlank() ? null : descricao.trim();
