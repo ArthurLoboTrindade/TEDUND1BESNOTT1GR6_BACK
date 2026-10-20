@@ -12,9 +12,9 @@ import java.util.Optional;
 public interface FiscalRepository extends BaseRepository<Fiscal> {
 
     Optional<Fiscal> findByUsuarioId(Long usuarioId);
-    boolean existsByMatricula(String matricula);
+    boolean existsByMatriculaIgnoreCase(String matricula);
 
-    boolean existsByMatriculaAndIdNot(String matricula, Long id);
+    boolean existsByMatriculaIgnoreCaseAndIdNot(String matricula, Long id);
 
     /** usuario e LAZY e o open-in-view esta desligado: a resposta precisa dele carregado. */
     @Override

@@ -46,10 +46,10 @@ public class FiscalService extends BaseService<Fiscal> {
                 throw new RegraNegocioException(
                         "Ja existe um usuario com o login " + usuario.getLogin() + ".", "LOGIN_REPETIDO");
             }
-            if (fiscais.existsByMatricula(fiscal.getMatricula())) {
+            if (fiscais.existsByMatriculaIgnoreCase(fiscal.getMatricula())) {
                 throw matriculaRepetida(fiscal.getMatricula());
             }
-        } else if (fiscais.existsByMatriculaAndIdNot(fiscal.getMatricula(), existente.getId())) {
+        } else if (fiscais.existsByMatriculaIgnoreCaseAndIdNot(fiscal.getMatricula(), existente.getId())) {
             throw matriculaRepetida(fiscal.getMatricula());
         }
     }
