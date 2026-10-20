@@ -7,10 +7,10 @@ import br.ucsal.scmaf.core.domain.EntidadeBase;
 import br.ucsal.scmaf.core.domain.StatusCadastro;
 import br.ucsal.scmaf.core.exception.RegraNegocioException;
 import jakarta.persistence.*;
-import br.ucsal.scmaf.acesso.domain.Contato;
+import br.ucsal.scmaf.core.domain.Contato;
 
 @Entity
-@Table(name = "uc")
+@Table(name = "unidade_conservacao")
 public class UnidadeConservacao extends EntidadeBase {
 
     @Column(nullable = false, length = 20)
