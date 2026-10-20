@@ -1,5 +1,6 @@
 package br.ucsal.scmaf.acesso.domain;
 
+import br.ucsal.scmaf.core.domain.Contato;
 import br.ucsal.scmaf.core.domain.StatusCadastro;
 import br.ucsal.scmaf.core.exception.RegraNegocioException;
 import org.junit.jupiter.api.BeforeEach;

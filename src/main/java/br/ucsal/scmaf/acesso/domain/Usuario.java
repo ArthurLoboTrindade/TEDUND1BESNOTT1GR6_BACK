@@ -1,5 +1,6 @@
 package br.ucsal.scmaf.acesso.domain;
 
+import br.ucsal.scmaf.core.domain.Contato;
 import br.ucsal.scmaf.core.domain.EntidadeBase;
 import br.ucsal.scmaf.core.domain.StatusCadastro;
 import br.ucsal.scmaf.core.exception.RegraNegocioException;
@@ -68,6 +69,21 @@ public class Usuario extends EntidadeBase {
             throw new RegraNegocioException("A nova senha nao pode ficar em branco.");
         }
         this.senhaHash = novoHash;
+    }
+
+    /** Edição: O login nao muda (e a credencial); o e-mail de contato acompanha o login. */
+    public void alterarDados(String nome, String telefone) {
+        this.nome = nome;
+        this.contato = new Contato(login, telefone);
+    }
+
+    /** atribuir e revogar **/
+    public void definirPerfis(Set<Perfil> novos) {
+        if (novos == null || novos.isEmpty()) {
+            throw new RegraNegocioException("O usuario precisa de ao menos um perfil.");
+        }
+        this.perfis.clear();
+        this.perfis.addAll(novos);
     }
 
     @Override

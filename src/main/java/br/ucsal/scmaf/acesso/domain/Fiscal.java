@@ -54,6 +54,12 @@ public class Fiscal extends EntidadeBase {
         return Collections.unmodifiableList(historico);
     }
 
+    /** matricula e UC mudam pela edicao; nome e telefone ficam no Usuario. */
+    public void alterarDados(String matricula, Long unidadeConservacaoId) {
+        this.matricula = matricula == null ? null : matricula.trim();
+        this.unidadeConservacaoId = unidadeConservacaoId;
+    }
+
     /** RF23 e RN08: motivo obrigatorio, gravado no historico junto com a descricao. */
     public void inativar(MotivoInativacaoFiscal motivo, String descricao, Long registradoPor) {
         if (motivo == null) {
@@ -101,7 +107,7 @@ public class Fiscal extends EntidadeBase {
         return estado;
     }
 
-    private static MotivoInativacaoFiscal converterMotivo(String motivo) {
+    public static MotivoInativacaoFiscal converterMotivo(String motivo) {
         if (motivo == null || motivo.isBlank()) {
             throw new RegraNegocioException("Informe o motivo da inativacao do fiscal.");
         }
