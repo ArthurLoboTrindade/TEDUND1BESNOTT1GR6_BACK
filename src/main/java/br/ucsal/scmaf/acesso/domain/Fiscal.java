@@ -33,10 +33,10 @@ public class Fiscal extends EntidadeBase {
     protected Fiscal() {
     }
 
-    public Fiscal(Usuario usuario, String matricula, UnidadeConservacao unidadeConservacaoId) {
+    public Fiscal(Usuario usuario, String matricula, UnidadeConservacao unidadeConservacao) {
         this.usuario = usuario;
         this.matricula = matricula == null ? null : matricula.trim();
-        vincularUc(unidadeConservacaoId);
+        vincularUc(unidadeConservacao);
     }
 
     public Usuario getUsuario() {
@@ -61,9 +61,9 @@ public class Fiscal extends EntidadeBase {
     }
 
     /** matricula e UC mudam pela edicao; nome e telefone ficam no Usuario. */
-    public void alterarDados(String matricula, UnidadeConservacao unidadeConservacaoId) {
+    public void alterarDados(String matricula, UnidadeConservacao unidadeConservacao) {
         this.matricula = matricula == null ? null : matricula.trim();
-        vincularUc(unidadeConservacaoId);
+        vincularUc(unidadeConservacao);
     }
 
     private void vincularUc(UnidadeConservacao unidadeConservacao) {
