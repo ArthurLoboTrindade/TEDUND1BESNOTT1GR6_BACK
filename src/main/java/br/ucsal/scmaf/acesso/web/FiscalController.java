@@ -39,7 +39,7 @@ public class FiscalController extends BaseController<Fiscal, FiscalRequest, Fisc
         String hash = r.senhaInicial() == null ? null : encoder.encode(r.senhaInicial());   // RNF08
         Usuario usuario = new Usuario(login, hash, r.nome().trim(), new Contato(login, r.telefone()),
                 Set.of(Perfil.COLABORADOR));
-        return new Fiscal(usuario, r.matricula(), r.unidadeConservacaoId());
+        return new Fiscal(usuario, r.matricula(), fiscais.unidadeConservacao(r.unidadeConservacaoId()));
     }
 
     @Override

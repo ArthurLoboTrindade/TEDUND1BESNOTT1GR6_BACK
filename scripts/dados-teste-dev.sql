@@ -23,7 +23,18 @@ FROM usuario u
         ) AS p(login, perfil) ON p.login = u.login
     ON CONFLICT DO NOTHING;
 
--- Colaborador e fiscal (RF21). A UC entra quando o card da UC existir.
-INSERT INTO fiscal (usuario_id, matricula)
-SELECT id, 'F-0001' FROM usuario WHERE login = 'colaborador@scmaf.local'
+-- OAG e UC de teste: o fiscal precisa de uma UC (RN05, V7).
+INSERT INTO oag (sigla, nome, diretor_nome)
+VALUES ('OAG-TESTE', 'Orgao gestor de teste', 'Diretor de teste')
+    ON CONFLICT (sigla) DO NOTHING;
+
+INSERT INTO unidade_conservacao (sigla, nome, gestor_nome, oag_id)
+SELECT 'UC-TESTE', 'Unidade de conservacao de teste', 'Gestor de teste', id FROM oag WHERE sigla = 'OAG-TESTE'
+    ON CONFLICT (sigla) DO NOTHING;
+
+-- Colaborador e fiscal (RF21), vinculado a UC de teste (RN05).
+INSERT INTO fiscal (usuario_id, matricula, unidade_conservacao_id)
+SELECT u.id, 'F-0001', uc.id
+FROM usuario u, unidade_conservacao uc
+WHERE u.login = 'colaborador@scmaf.local' AND uc.sigla = 'UC-TESTE'
     ON CONFLICT DO NOTHING;

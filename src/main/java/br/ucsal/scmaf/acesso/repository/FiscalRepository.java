@@ -16,12 +16,12 @@ public interface FiscalRepository extends BaseRepository<Fiscal> {
 
     boolean existsByMatriculaIgnoreCaseAndIdNot(String matricula, Long id);
 
-    /** usuario e LAZY e o open-in-view esta desligado: a resposta precisa dele carregado. */
+    /** usuario e UC sao LAZY e o open-in-view esta desligado: a resposta precisa deles carregados. */
     @Override
-    @EntityGraph(attributePaths = "usuario")
+    @EntityGraph(attributePaths = { "usuario", "unidadeConservacao" })
     Optional<Fiscal> findById(Long id);
 
     @Override
-    @EntityGraph(attributePaths = "usuario")
+    @EntityGraph(attributePaths = { "usuario", "unidadeConservacao" })
     Page<Fiscal> findAll(Specification<Fiscal> spec, Pageable pageable);
 }
