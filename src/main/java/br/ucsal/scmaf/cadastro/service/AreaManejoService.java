@@ -9,10 +9,6 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.HashSet;
-import java.util.HashSet;
-import java.util.stream.Collectors;
-
 
 import br.ucsal.scmaf.cadastro.dto.AreaManejoRequest;
 import br.ucsal.scmaf.cadastro.domain.Responsavel;
@@ -22,7 +18,6 @@ import br.ucsal.scmaf.cadastro.domain.UnidadeConservacao;
 import br.ucsal.scmaf.cadastro.repository.AreaManejoRepository;
 import br.ucsal.scmaf.cadastro.repository.TipoManejoRepository;
 import br.ucsal.scmaf.cadastro.repository.UnidadeConservacaoRepository;
-import br.ucsal.scmaf.core.domain.StatusCadastro;
 import br.ucsal.scmaf.core.exception.RecursoNaoEncontradoException;
 import br.ucsal.scmaf.core.exception.RegraNegocioException;
 import br.ucsal.scmaf.core.service.BaseService;
@@ -68,14 +63,7 @@ public class AreaManejoService extends BaseService<AreaManejo> {
             throw new RegraNegocioException(
                     "A unidade de conservação é obrigatória.");
         }
-
-        UnidadeConservacao cadastrada = ucRepository.findById(unidade.getId())
-                .orElseThrow(() ->
-                        new RecursoNaoEncontradoException(
-                                "Unidade de conservação",
-                                unidade.getId()));
-
-        if (!cadastrada.estaAtiva()) {
+        if (!unidade.estaAtiva()) {
             throw new RegraNegocioException(
                     "Não é permitido vincular uma área a uma UC inativa.");
         }
@@ -86,19 +74,8 @@ public class AreaManejoService extends BaseService<AreaManejo> {
             throw new RegraNegocioException(
                     "A área deve possuir ao menos um tipo de manejo.");
         }
-
         for (TipoManejo tipo : tipos) {
-            if (tipo == null || tipo.getId() == null) {
-                throw new RegraNegocioException(
-                        "Todos os tipos de manejo devem ser informados.");
-            }
-
-            TipoManejo cadastrado = tipoRepository.findById(tipo.getId())
-                    .orElseThrow(() ->
-                            new RecursoNaoEncontradoException(
-                                    "Tipo de manejo", tipo.getId()));
-
-            if (!cadastrado.estaAtiva()) {
+            if (!tipo.estaAtiva()) {
                 throw new RegraNegocioException(
                         "Não é permitido vincular um tipo de manejo inativo.");
             }
