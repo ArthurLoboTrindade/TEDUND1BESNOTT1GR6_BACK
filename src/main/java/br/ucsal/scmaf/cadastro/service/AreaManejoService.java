@@ -59,7 +59,7 @@ public class AreaManejoService extends BaseService<AreaManejo> {
     }
 
     private void validarUnidade(UnidadeConservacao unidade) {
-        if (unidade == null || unidade.getId() == null) {
+        if (unidade == null) {
             throw new RegraNegocioException(
                     "A unidade de conservação é obrigatória.");
         }
