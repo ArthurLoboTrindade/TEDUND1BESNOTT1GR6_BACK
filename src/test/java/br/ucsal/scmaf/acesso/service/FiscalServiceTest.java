@@ -11,6 +11,8 @@ import static org.mockito.Mockito.when;
 import java.util.Optional;
 import java.util.Set;
 
+import br.ucsal.scmaf.auditoria.service.AuditoriaService;
+import br.ucsal.scmaf.core.UsuarioLogado;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -45,9 +47,17 @@ class FiscalServiceTest {
 
     FiscalService service;
 
+    @Mock
+    AuditoriaService auditoriaService;
+
+    @Mock
+    UsuarioLogado usuarioLogado;
+
     @BeforeEach
     void preparar() {
         service = new FiscalService(fiscais, usuarios);
+        service.setAuditoriaService(auditoriaService);
+        service.setUsuarioLogado(usuarioLogado);
     }
 
     @AfterEach
