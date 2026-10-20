@@ -1,6 +1,6 @@
 package br.ucsal.scmaf.acesso.dto;
 
-import br.ucsal.scmaf.acesso.domain.Contato;
+import br.ucsal.scmaf.core.domain.Contato;
 import br.ucsal.scmaf.acesso.domain.Fiscal;
 import br.ucsal.scmaf.acesso.domain.Usuario;
 import br.ucsal.scmaf.core.domain.StatusCadastro;

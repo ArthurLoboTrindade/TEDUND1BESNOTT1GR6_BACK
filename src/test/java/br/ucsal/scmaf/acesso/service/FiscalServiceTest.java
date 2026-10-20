@@ -22,7 +22,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import br.ucsal.scmaf.acesso.domain.Contato;
+import br.ucsal.scmaf.core.domain.Contato;
 import br.ucsal.scmaf.acesso.domain.Fiscal;
 import br.ucsal.scmaf.acesso.domain.HistoricoStatusFiscal;
 import br.ucsal.scmaf.acesso.domain.MotivoInativacaoFiscal;
