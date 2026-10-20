@@ -31,18 +31,33 @@ public class SolicitacaoUso extends Solicitacao {
     }
 public SolicitacaoUso(PontoMonitoramento ponto, Usuario solicitante, LocalDate dataUso, LocalTime horaInicio, LocalTime horaFim) {
         super(ponto, solicitante);
+        aplicarJanela(validarJanela(dataUso, horaInicio, horaFim));
+    }
 
+    /** RF48 + RN19: so edita enquanto PENDENTE, com as mesmas regras da criacao. */
+    public void alterar(PontoMonitoramento ponto, LocalDate dataUso, LocalTime horaInicio, LocalTime horaFim) {
+        if (!podeSerEditada()) {
+            throw new RegraNegocioException("Apenas solicitações em estado PENDENTE podem ser editadas.");
+        }
+        validarPonto(ponto);
+        JanelaUso janela = validarJanela(dataUso, horaInicio, horaFim);
+        setPonto(ponto);
+        aplicarJanela(janela);
+    }
+
+    // RN15: hora final maior que a inicial (JanelaUso) e nada no passado
+    private static JanelaUso validarJanela(LocalDate dataUso, LocalTime horaInicio, LocalTime horaFim) {
         JanelaUso janela = new JanelaUso(dataUso, horaInicio, horaFim);
-        
+        if (janela.estaNoPassado(LocalDateTime.now())) {
+            throw new RegraNegocioException("Não é possível solicitar uso para uma data e hora no passado.");
+        }
+        return janela;
+    }
+
+    private void aplicarJanela(JanelaUso janela) {
         this.dataUso = janela.data();
         this.horaInicio = janela.inicio();
         this.horaFim = janela.fim();
-    
-        
-
-        if (janela.estaNoPassado(LocalDateTime.now())) {
-               throw new RegraNegocioException("Não é possível solicitar uso para uma data e hora no passado.");
-           }
     }
 
     public JanelaUso getJanelaUso() {

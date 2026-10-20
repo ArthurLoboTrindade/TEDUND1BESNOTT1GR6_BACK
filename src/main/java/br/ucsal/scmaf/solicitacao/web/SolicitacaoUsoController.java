@@ -1,4 +1,4 @@
-package br.ucsal.scmaf.solicitacao.controller;
+package br.ucsal.scmaf.solicitacao.web;
 
 import java.util.List;
 
@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -40,6 +41,13 @@ public class SolicitacaoUsoController {
     @GetMapping
     public List<SolicitacaoUsoResponseDTO> listarDoUsuario(@AuthenticationPrincipal UsuarioAutenticado usuario) {
         return servico.listarDoUsuario(usuario.getId());
+    }
+
+    /** RF48 / RN19 */
+    @PutMapping("/{id}")
+    public SolicitacaoUsoResponseDTO editar(@PathVariable Long id, @Valid @RequestBody SolicitacaoUsoRequestDTO dto,
+            @AuthenticationPrincipal UsuarioAutenticado usuario) {
+        return servico.editar(id, dto, usuario.getId());
     }
 
     /** RF49 / QA-14 */

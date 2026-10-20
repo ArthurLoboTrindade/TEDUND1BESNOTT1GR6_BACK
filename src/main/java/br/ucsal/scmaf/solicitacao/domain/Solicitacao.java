@@ -58,12 +58,7 @@ public abstract class Solicitacao {
 
 
     public Solicitacao(PontoMonitoramento ponto, Usuario solicitante) {
-        if (ponto == null) {
-            throw new RegraNegocioException("O ponto de monitoramento é obrigatório.");
-        }
-        if (!ponto.estaAtiva()) { // RN20: ponto inativo não recebe solicitação
-            throw new RegraNegocioException("Ponto de monitoramento inativo não pode receber solicitações.");
-        }
+        validarPonto(ponto);
         if (solicitante == null) {
             throw new RegraNegocioException("O solicitante é obrigatório.");
         }
@@ -74,6 +69,15 @@ public abstract class Solicitacao {
     }
 
 
+
+    protected static void validarPonto(PontoMonitoramento ponto) {
+        if (ponto == null) {
+            throw new RegraNegocioException("O ponto de monitoramento é obrigatório.");
+        }
+        if (!ponto.estaAtiva()) { // RN20: ponto inativo não recebe solicitação
+            throw new RegraNegocioException("Ponto de monitoramento inativo não pode receber solicitações.");
+        }
+    }
 
     public boolean estaPendente() {
         return StatusSolicitacao.PENDENTE.equals(this.status);
@@ -93,7 +97,6 @@ public abstract class Solicitacao {
     public void setId(Long id) { this.id = id; }
     public LocalDateTime getDataSolicitacao() { return dataSolicitacao; }
     public StatusSolicitacao getStatus() { return status; }
-    public void setStatus(StatusSolicitacao status) { this.status = status; }
     public String getJustificativa() { return justificativa; }
     public void setJustificativa(String justificativa) { this.justificativa = justificativa; }
     public LocalDateTime getDataAvaliacao() { return dataAvaliacao; }
