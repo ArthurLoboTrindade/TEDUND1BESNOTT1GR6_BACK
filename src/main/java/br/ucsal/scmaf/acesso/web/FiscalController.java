@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import br.ucsal.scmaf.acesso.domain.Contato;
+import br.ucsal.scmaf.core.domain.Contato;
 import br.ucsal.scmaf.acesso.domain.Fiscal;
 import br.ucsal.scmaf.acesso.domain.Perfil;
 import br.ucsal.scmaf.acesso.domain.Usuario;
