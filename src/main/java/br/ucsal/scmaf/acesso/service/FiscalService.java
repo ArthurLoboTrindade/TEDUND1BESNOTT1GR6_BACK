@@ -40,11 +40,8 @@ public class FiscalService extends BaseService<Fiscal> {
 
     /** RF21: o usuario (perfil COLABORADOR) e o fiscal nascem na mesma transacao. */
     @Override
-    @Transactional
-    public Fiscal criar(Fiscal fiscal) {
-        validar(fiscal, null);
+    protected void antesDeCriar(Fiscal fiscal) {
         usuarios.save(fiscal.getUsuario());
-        return fiscais.saveAndFlush(fiscal);
     }
 
     @Override

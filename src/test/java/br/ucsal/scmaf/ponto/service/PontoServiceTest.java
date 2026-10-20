@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.mock;
 
 import java.util.List;
 import java.util.Map;
@@ -30,6 +31,10 @@ import br.ucsal.scmaf.ponto.domain.TipoPonto;
 import br.ucsal.scmaf.ponto.domain.UnidadeCapacidade;
 import br.ucsal.scmaf.ponto.repository.PontoRepository;
 
+
+import br.ucsal.scmaf.auditoria.service.AuditoriaService;
+import br.ucsal.scmaf.core.UsuarioLogado;
+
 @ExtendWith(MockitoExtension.class)
 class PontoServiceTest {
 
@@ -37,10 +42,20 @@ class PontoServiceTest {
     PontoRepository repository;
 
     PontoService service;
-
+    
+    AuditoriaService auditoriaService;
+    UsuarioLogado usuarioLogado;
+    
     @BeforeEach
     void criarService() {
         service = new PontoService(repository);
+
+        auditoriaService = mock(AuditoriaService.class);
+        usuarioLogado = mock(UsuarioLogado.class);
+
+
+        service.setAuditoriaService(auditoriaService);
+        service.setUsuarioLogado(usuarioLogado);
     }
 
     private static PontoMonitoramento trilha(String sigla, String nome) {
@@ -54,7 +69,7 @@ class PontoServiceTest {
         PontoMonitoramento novo = trilha("PT-01", "Trilha norte");
         when(repository.existsBySiglaIgnoreCase("PT-01")).thenReturn(false);
         when(repository.saveAndFlush(novo)).thenReturn(novo);
-
+        
         assertThat(service.criar(novo)).isSameAs(novo);
     }
 

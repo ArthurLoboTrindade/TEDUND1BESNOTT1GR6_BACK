@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.mock;
 
 import java.util.Optional;
 import java.util.Set;
@@ -28,6 +29,10 @@ import br.ucsal.scmaf.acesso.repository.UsuarioRepository;
 import br.ucsal.scmaf.core.domain.StatusCadastro;
 import br.ucsal.scmaf.core.exception.RegraNegocioException;
 
+
+import br.ucsal.scmaf.auditoria.service.AuditoriaService;
+import br.ucsal.scmaf.core.UsuarioLogado;
+
 @ExtendWith(MockitoExtension.class)
 class UsuarioServiceTest {
 
@@ -35,10 +40,19 @@ class UsuarioServiceTest {
     UsuarioRepository usuarios;
 
     UsuarioService service;
-
+    
+    AuditoriaService auditoriaService;
+    UsuarioLogado usuarioLogado;
+    
     @BeforeEach
     void preparar() {
         service = new UsuarioService(usuarios);
+
+        auditoriaService = mock(AuditoriaService.class);
+        usuarioLogado = mock(UsuarioLogado.class);
+
+        service.setAuditoriaService(auditoriaService);
+        service.setUsuarioLogado(usuarioLogado);
     }
 
     @AfterEach
@@ -95,7 +109,7 @@ class UsuarioServiceTest {
         Usuario novo = usuario(null, "novo@scmaf.local", "$2a$10$x", Perfil.USUARIO, Perfil.ADMINISTRADOR);
         when(usuarios.existsByLoginIgnoreCase("novo@scmaf.local")).thenReturn(false);
         when(usuarios.saveAndFlush(novo)).thenReturn(novo);
-
+        
         assertThat(service.criar(novo)).isSameAs(novo);
     }
 
