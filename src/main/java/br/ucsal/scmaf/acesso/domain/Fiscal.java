@@ -1,5 +1,6 @@
 package br.ucsal.scmaf.acesso.domain;
 
+import br.ucsal.scmaf.cadastro.domain.UnidadeConservacao;
 import br.ucsal.scmaf.core.domain.EntidadeBase;
 import br.ucsal.scmaf.core.domain.StatusCadastro;
 import br.ucsal.scmaf.core.exception.RegraNegocioException;
@@ -21,9 +22,9 @@ public class Fiscal extends EntidadeBase {
     @Column(nullable = false, length = 30, unique = true)
     private String matricula;
 
-    /** PROVISORIO: vira relacionamento com UnidadeConservacao no card da UC. */
-    @Column(name = "unidade_conservacao_id")
-    private Long unidadeConservacaoId;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "unidade_conservacao_id", nullable = false)
+    private UnidadeConservacao unidadeConservacao;
 
     @OneToMany(mappedBy = "fiscal", cascade = { CascadeType.PERSIST, CascadeType.MERGE })
     @OrderBy("data DESC")
@@ -32,10 +33,10 @@ public class Fiscal extends EntidadeBase {
     protected Fiscal() {
     }
 
-    public Fiscal(Usuario usuario, String matricula, Long unidadeConservacaoId) {
+    public Fiscal(Usuario usuario, String matricula, UnidadeConservacao unidadeConservacaoId) {
         this.usuario = usuario;
         this.matricula = matricula == null ? null : matricula.trim();
-        this.unidadeConservacaoId = unidadeConservacaoId;
+        vincularUc(unidadeConservacaoId);
     }
 
     public Usuario getUsuario() {
@@ -46,8 +47,13 @@ public class Fiscal extends EntidadeBase {
         return matricula;
     }
 
+    public UnidadeConservacao getUnidadeConservacao() {
+        return unidadeConservacao;
+    }
+
+    /** O id vem da propria referencia: nao carrega a UC (LAZY). */
     public Long getUnidadeConservacaoId() {
-        return unidadeConservacaoId;
+        return unidadeConservacao == null ? null : unidadeConservacao.getId();
     }
 
     public List<HistoricoStatusFiscal> getHistorico() {
@@ -55,9 +61,16 @@ public class Fiscal extends EntidadeBase {
     }
 
     /** matricula e UC mudam pela edicao; nome e telefone ficam no Usuario. */
-    public void alterarDados(String matricula, Long unidadeConservacaoId) {
+    public void alterarDados(String matricula, UnidadeConservacao unidadeConservacaoId) {
         this.matricula = matricula == null ? null : matricula.trim();
-        this.unidadeConservacaoId = unidadeConservacaoId;
+        vincularUc(unidadeConservacaoId);
+    }
+
+    private void vincularUc(UnidadeConservacao unidadeConservacao) {
+        if (unidadeConservacao == null) {
+            throw new RegraNegocioException("O fiscal deve estar vinculado a uma unidade de conservacao.");
+        }
+        this.unidadeConservacao = unidadeConservacao;
     }
 
     /** RF23 e RN08: motivo obrigatorio, gravado no historico junto com a descricao. */
@@ -103,7 +116,7 @@ public class Fiscal extends EntidadeBase {
         Map<String, Object> estado = super.estadoAtual();
         estado.put("matricula", matricula);
         estado.put("usuarioId", usuario == null ? null : usuario.getId());
-        estado.put("unidadeConservacaoId", unidadeConservacaoId);
+        estado.put("unidadeConservacaoId", getUnidadeConservacaoId());
         return estado;
     }
 

@@ -5,6 +5,9 @@ import br.ucsal.scmaf.acesso.domain.Usuario;
 import br.ucsal.scmaf.acesso.dto.HistoricoStatusFiscalResponse;
 import br.ucsal.scmaf.acesso.repository.FiscalRepository;
 import br.ucsal.scmaf.acesso.repository.UsuarioRepository;
+import br.ucsal.scmaf.cadastro.domain.UnidadeConservacao;
+import br.ucsal.scmaf.cadastro.repository.UnidadeConservacaoRepository;
+import br.ucsal.scmaf.core.exception.RecursoNaoEncontradoException;
 import br.ucsal.scmaf.core.exception.RegraNegocioException;
 import br.ucsal.scmaf.core.service.BaseService;
 import org.springframework.security.core.Authentication;
@@ -13,17 +16,26 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Objects;
 
 @Service
 public class FiscalService extends BaseService<Fiscal> {
 
     private final FiscalRepository fiscais;
     private final UsuarioRepository usuarios;
+    private final UnidadeConservacaoRepository ucs;
 
-    public FiscalService(FiscalRepository fiscais, UsuarioRepository usuarios) {
+    public FiscalService(FiscalRepository fiscais, UsuarioRepository usuarios, UnidadeConservacaoRepository ucs) {
         super(fiscais, "Fiscal");
         this.fiscais = fiscais;
         this.usuarios = usuarios;
+        this.ucs = ucs;
+    }
+
+    @Transactional(readOnly = true)
+    public UnidadeConservacao unidadeConservacao(Long id) {
+        return ucs.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Unidade de conservacao", id));
     }
 
     /** RF21: o usuario (perfil COLABORADOR) e o fiscal nascem na mesma transacao. */
@@ -37,6 +49,12 @@ public class FiscalService extends BaseService<Fiscal> {
 
     @Override
     protected void validar(Fiscal fiscal, Fiscal existente) {
+        boolean trocouUc = existente == null
+                || !Objects.equals(existente.getUnidadeConservacaoId(), fiscal.getUnidadeConservacaoId());
+        if (trocouUc && !fiscal.getUnidadeConservacao().estaAtiva()) {
+            throw new RegraNegocioException("A unidade de conservacao " + fiscal.getUnidadeConservacao().getSigla()
+                    + " esta inativa e nao recebe fiscal.", "UC_INATIVA");
+        }
         if (existente == null) {
             Usuario usuario = fiscal.getUsuario();
             if (usuario.getSenhaHash() == null) {
@@ -60,7 +78,7 @@ public class FiscalService extends BaseService<Fiscal> {
         Usuario dados = origem.getUsuario();
         String telefone = dados.getContato() == null ? null : dados.getContato().getTelefone();
         destino.getUsuario().alterarDados(dados.getNome(), telefone);
-        destino.alterarDados(origem.getMatricula(), origem.getUnidadeConservacaoId());
+        destino.alterarDados(origem.getMatricula(), origem.getUnidadeConservacao());
     }
 
     @Override
