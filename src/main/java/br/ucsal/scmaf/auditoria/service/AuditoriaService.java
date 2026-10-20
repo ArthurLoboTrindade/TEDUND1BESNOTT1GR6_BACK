@@ -47,7 +47,10 @@ public class AuditoriaService {
 
 	    String nomeEntidade = entidade.nomeEntidade();
 	    String identificador = entidade.identificador();
-	    Map<String, Object> estadoAtual = entidade.estadoAtual();
+	    Map<String, Object> estadoAtual =
+	            acao == AcaoAuditoria.EXCLUSAO
+	                    ? Map.of()
+	                    : entidade.estadoAtual();
 
 	    Map<String, Object> anteriorSeguro =
 	            removerDadosSensiveis(anterior);
@@ -71,6 +74,7 @@ public class AuditoriaService {
 
 	    repositorio.save(log);
 	}
+	
 	private Map<String, Object> removerDadosSensiveis(Map<String, Object> dados) {
 
 		if (dados == null) {
