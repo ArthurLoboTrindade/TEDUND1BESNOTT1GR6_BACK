@@ -3,8 +3,8 @@ package br.ucsal.scmaf.solicitacao.domain;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-
 import br.ucsal.scmaf.acesso.domain.Usuario;
+import br.ucsal.scmaf.core.exception.RegraNegocioException;
 import br.ucsal.scmaf.ponto.domain.PontoMonitoramento;
 import jakarta.persistence.*;
 
@@ -40,6 +40,9 @@ public SolicitacaoUso(PontoMonitoramento ponto, Usuario solicitante, LocalDate d
     
         
 
+        if (janela.estaNoPassado(LocalDateTime.now())) {
+               throw new RegraNegocioException("Não é possível solicitar uso para uma data e hora no passado.");
+           }
     }
 
     public JanelaUso getJanelaUso() {
@@ -50,13 +53,12 @@ public SolicitacaoUso(PontoMonitoramento ponto, Usuario solicitante, LocalDate d
         return getJanelaUso().duracaoEmMinutos();
     }
 
-    public boolean conflitaCom(SolicitacaoUso outra){
-        if (outra == null || !this.getPonto().equals(outra.getPonto()) || !this.dataUso.equals(outra.dataUso)) {
+    public boolean conflitaCom(SolicitacaoUso outra) {
+        if (outra == null || !getPonto().getId().equals(outra.getPonto().getId())) {
             return false;
         }
-        return !this.horaFim.isBefore(outra.horaInicio) && !outra.horaFim.isBefore(this.horaInicio);
-
-}
+        return getJanelaUso().conflitaCom(outra.getJanelaUso());
+    }
 public LocalDate getDataUso() { 
     return dataUso; 
 }
