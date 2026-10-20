@@ -33,6 +33,11 @@ import br.ucsal.scmaf.acesso.repository.FiscalRepository;
 import br.ucsal.scmaf.acesso.repository.UsuarioRepository;
 import br.ucsal.scmaf.core.domain.StatusCadastro;
 import br.ucsal.scmaf.core.exception.RegraNegocioException;
+import br.ucsal.scmaf.cadastro.domain.OrgaoAmbientalGestor;
+import br.ucsal.scmaf.cadastro.domain.Responsavel;
+import br.ucsal.scmaf.cadastro.domain.UnidadeConservacao;
+import br.ucsal.scmaf.cadastro.repository.UnidadeConservacaoRepository;
+import br.ucsal.scmaf.core.exception.RecursoNaoEncontradoException;
 
 @ExtendWith(MockitoExtension.class)
 class FiscalServiceTest {
@@ -43,11 +48,14 @@ class FiscalServiceTest {
     @Mock
     UsuarioRepository usuarios;
 
+    @Mock
+    UnidadeConservacaoRepository ucs;
+
     FiscalService service;
 
     @BeforeEach
     void preparar() {
-        service = new FiscalService(fiscais, usuarios);
+        service = new FiscalService(fiscais, usuarios, ucs);
     }
 
     @AfterEach
@@ -55,10 +63,25 @@ class FiscalServiceTest {
         SecurityContextHolder.clearContext();
     }
 
+    private static UnidadeConservacao uc(Long id, boolean ativa) {
+        OrgaoAmbientalGestor oag = new OrgaoAmbientalGestor("OAG", "Orgao", null, new Responsavel("Diretor", null, null, null));
+        UnidadeConservacao uc = new UnidadeConservacao("UC" + id, "Unidade " + id, null,
+                new Responsavel("Gestor", null, null, null), oag);
+        ReflectionTestUtils.setField(uc, "id", id);
+        if (!ativa) {
+            uc.inativar("OUTRO");
+        }
+        return uc;
+    }
+
     private static Fiscal fiscal(Long id, String hash, String matricula) {
+        return fiscal(id, hash, matricula, uc(5L, true));
+    }
+
+    private static Fiscal fiscal(Long id, String hash, String matricula, UnidadeConservacao uc) {
         Usuario u = new Usuario("fiscal@scmaf.local", hash, "Fulano",
                 new Contato("fiscal@scmaf.local", "71999990000"), Set.of(Perfil.COLABORADOR));
-        Fiscal f = new Fiscal(u, matricula, 5L);
+        Fiscal f = new Fiscal(u, matricula, uc);
         ReflectionTestUtils.setField(f, "id", id);
         return f;
     }
@@ -116,7 +139,7 @@ class FiscalServiceTest {
         Usuario outro = new Usuario("outro@scmaf.local", null, "Ciclano",
                 new Contato("outro@scmaf.local", "71888880000"), Set.of(Perfil.COLABORADOR));
 
-        service.atualizar(1L, new Fiscal(outro, "F-2", 7L));
+        service.atualizar(1L, new Fiscal(outro, "F-2", uc(7L, true)));
 
         assertThat(existente.getMatricula()).isEqualTo("F-2");
         assertThat(existente.getUnidadeConservacaoId()).isEqualTo(7L);
@@ -175,5 +198,41 @@ class FiscalServiceTest {
         HistoricoStatusFiscal linha = existente.getHistorico().get(1);
         assertThat(linha.getStatusNovo()).isEqualTo(StatusCadastro.ATIVO);
         assertThat(linha.getRegistradoPor()).isEqualTo(9L);
+    }
+
+    @Test
+    void criarComUcInativaRecusa() {                           // RN20
+        assertThatThrownBy(() -> service.criar(fiscal(null, "$2a$10$x", "F-9", uc(9L, false))))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessageContaining("inativa");
+        verify(usuarios, never()).save(any());
+    }
+
+    @Test
+    void editarTrocandoParaUcInativaRecusa() {                 // RN20
+        when(fiscais.findById(1L)).thenReturn(Optional.of(fiscal(1L, "$2a$10$x", "F-1")));
+
+        assertThatThrownBy(() -> service.atualizar(1L, fiscal(null, null, "F-1", uc(9L, false))))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessageContaining("inativa");
+    }
+
+    @Test
+    void editarSemTrocarUcQueFicouInativaPermite() {
+        UnidadeConservacao inativa = uc(5L, false);
+        Fiscal existente = fiscal(1L, "$2a$10$x", "F-1", inativa);
+        when(fiscais.findById(1L)).thenReturn(Optional.of(existente));
+
+        service.atualizar(1L, fiscal(null, null, "F-2", inativa));
+
+        assertThat(existente.getMatricula()).isEqualTo("F-2");
+    }
+
+    @Test
+    void ucInexistenteDa404() {                                // RN05
+        when(ucs.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.unidadeConservacao(99L))
+                .isInstanceOf(RecursoNaoEncontradoException.class);
     }
 }
