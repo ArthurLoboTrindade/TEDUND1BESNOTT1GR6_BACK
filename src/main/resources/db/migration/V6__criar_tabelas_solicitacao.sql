@@ -1,4 +1,3 @@
--- V6 - Solicitacoes (heranca JOINED: solicitacao + solicitacao_uso)
 CREATE TABLE solicitacao (
     id                BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     data_solicitacao  TIMESTAMP   NOT NULL,
@@ -17,14 +16,6 @@ CREATE INDEX ix_solicitacao_ponto       ON solicitacao (ponto_id);
 CREATE INDEX ix_solicitacao_solicitante ON solicitacao (solicitante_id);
 
 CREATE TABLE solicitacao_uso (
-<<<<<<< HEAD:src/main/resources/db/migration/V6__criar_tabelas_solicitacao.sql
-    id BIGINT PRIMARY KEY REFERENCES solicitacao(id),
-    data_uso DATE NOT NULL,
-    hora_inicio TIME NOT NULL,
-    hora_fim TIME NOT NULL,
-    data_liberacao TIMESTAMP
-);
-=======
     id              BIGINT    PRIMARY KEY,
     data_uso        DATE      NOT NULL,
     hora_inicio     TIME      NOT NULL,
@@ -33,4 +24,3 @@ CREATE TABLE solicitacao_uso (
     CONSTRAINT fk_solicitacao_uso_solicitacao FOREIGN KEY (id) REFERENCES solicitacao (id) ON DELETE CASCADE,
     CONSTRAINT ck_solicitacao_uso_horario     CHECK (hora_fim > hora_inicio)
 );
->>>>>>> cdb613d (Modificações de Solicitacoes de Uso):src/main/resources/db/migration/v6__criar_tabelas_solicitacao.sql
