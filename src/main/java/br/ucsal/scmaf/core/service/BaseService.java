@@ -72,6 +72,7 @@ public abstract class BaseService<T extends EntidadeBase> {
 
     public T criar(T entidade) {
         validar(entidade, null);
+        antesDeCriar(entidade);
 
         T salvo = repository.saveAndFlush(entidade);
 
@@ -83,6 +84,9 @@ public abstract class BaseService<T extends EntidadeBase> {
         );
 
         return salvo;
+    }
+
+    protected void antesDeCriar(T entidade) {
     }
 
     public T atualizar(Long id, T entidade) {
