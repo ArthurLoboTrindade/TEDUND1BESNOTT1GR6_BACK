@@ -45,7 +45,7 @@ public class RelatorioService {
 
     /**
      * RF46 (parte dos pontos): todos os pontos cadastrados, ativos e inativos, por sigla.
-     * PENDENTE RN17: so os pontos da UC do colaborador, quando o fiscal tiver UC (#29).
+     * PENDENTE RN17: so os pontos da UC do colaborador, quando o ponto tiver UC (BACK #46).
      */
     public List<PontoResponse> pontosDoColaborador() {
         return pontos.findAll(POR_SIGLA).stream()
