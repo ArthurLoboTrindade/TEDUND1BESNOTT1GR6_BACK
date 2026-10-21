@@ -20,4 +20,10 @@ public interface SolicitacaoUsoRepository extends JpaRepository<SolicitacaoUso, 
     List<SolicitacaoUso> findConflitos(@Param("pontoId") Long pontoId,
                                        @Param("dataUso") LocalDate dataUso,
                                        @Param("status") StatusSolicitacao status);
+
+    /** RN07 / RF37: o ponto tem historico (qualquer solicitacao)? Usado pelo PontoService. */
+    boolean existsByPontoId(Long pontoId);
+
+    /** QA-13: reserva aprovada do ponto de uma data em diante? Usado pelo PontoService. */
+    boolean existsByPontoIdAndStatusAndDataUsoGreaterThanEqual(Long pontoId, StatusSolicitacao status, LocalDate data);
 }

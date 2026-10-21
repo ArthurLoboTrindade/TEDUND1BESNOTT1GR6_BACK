@@ -29,6 +29,7 @@ import br.ucsal.scmaf.acesso.repository.FiscalRepository;
 import br.ucsal.scmaf.auditoria.service.AuditoriaService;
 import br.ucsal.scmaf.cadastro.domain.UnidadeConservacao;
 import br.ucsal.scmaf.core.UsuarioLogado;
+import br.ucsal.scmaf.core.domain.StatusCadastro;
 import br.ucsal.scmaf.core.exception.RecursoNaoEncontradoException;
 import br.ucsal.scmaf.core.exception.RegraNegocioException;
 import br.ucsal.scmaf.ponto.domain.Capacidade;
@@ -37,6 +38,8 @@ import br.ucsal.scmaf.ponto.domain.PontoMonitoramento;
 import br.ucsal.scmaf.ponto.domain.TipoPonto;
 import br.ucsal.scmaf.ponto.domain.UnidadeCapacidade;
 import br.ucsal.scmaf.ponto.repository.PontoRepository;
+import br.ucsal.scmaf.solicitacao.domain.StatusSolicitacao;
+import br.ucsal.scmaf.solicitacao.repository.SolicitacaoUsoRepository;
 
 @ExtendWith(MockitoExtension.class)
 class PontoServiceTest {
@@ -53,11 +56,14 @@ class PontoServiceTest {
     @Mock
     AuditoriaService auditoriaService;
 
+    @Mock
+    SolicitacaoUsoRepository solicitacoes;
+
     PontoService service;
 
     @BeforeEach
     void criarService() {
-        service = new PontoService(repository, fiscais, usuarioLogado);
+        service = new PontoService(repository, fiscais, usuarioLogado, solicitacoes);
         service.setAuditoriaService(auditoriaService);
         service.setUsuarioLogado(usuarioLogado);
     }
@@ -152,6 +158,54 @@ class PontoServiceTest {
         when(repository.findById(7L)).thenReturn(Optional.of(daUc));
 
         assertThat(service.buscarPorId(7L)).isSameAs(daUc);
+    }
+
+    @Test
+    void excluirPontoComSolicitacoesRecusa() {
+        when(repository.findById(7L)).thenReturn(Optional.of(trilha("PT-01", "Ponto")));
+        when(solicitacoes.existsByPontoId(7L)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.excluir(7L))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessageContaining("RN07");
+        verify(repository, never()).delete(any(PontoMonitoramento.class));
+    }
+
+    @Test
+    void excluirPontoSemSolicitacoesApaga() {
+        PontoMonitoramento ponto = trilha("PT-01", "Ponto");
+        when(repository.findById(7L)).thenReturn(Optional.of(ponto));
+        when(solicitacoes.existsByPontoId(7L)).thenReturn(false);
+
+        service.excluir(7L);
+
+        verify(repository).delete(ponto);
+    }
+
+    @Test
+    void inativarComReservaFuturaRecusa() {
+        PontoMonitoramento ponto = trilha("PT-01", "Ponto");
+        when(repository.findById(7L)).thenReturn(Optional.of(ponto));
+        when(solicitacoes.existsByPontoIdAndStatusAndDataUsoGreaterThanEqual(any(), eq(StatusSolicitacao.APROVADA), any()))
+                .thenReturn(true);
+
+        assertThatThrownBy(() -> service.inativar(7L, "MANUTENCAO", null))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessageContaining("QA-13");
+        assertThat(ponto.getStatus()).isEqualTo(StatusCadastro.ATIVO);
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void inativarSemReservaFuturaInativa() {
+        PontoMonitoramento ponto = trilha("PT-01", "Ponto");
+        when(repository.findById(7L)).thenReturn(Optional.of(ponto));
+        when(solicitacoes.existsByPontoIdAndStatusAndDataUsoGreaterThanEqual(any(), eq(StatusSolicitacao.APROVADA), any()))
+                .thenReturn(false);
+
+        service.inativar(7L, "MANUTENCAO", null);
+
+        assertThat(ponto.getStatus()).isEqualTo(StatusCadastro.INATIVO);
     }
 
     @Test

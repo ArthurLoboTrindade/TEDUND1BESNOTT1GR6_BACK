@@ -195,8 +195,8 @@ public class PontoMonitoramento extends EntidadeBase {
     }
 
     /**
-     * RN07. PROVISORIO (decisao D2, 15/10): o historico do ponto sao as solicitacoes
-     * (frente D), que ainda nao existem. Quando existirem, a verificacao entra aqui.
+     * RN07 / RF37: o historico do ponto sao as solicitacoes. Como a consulta precisa do banco,
+     * a verificacao fica no PontoService.excluir; aqui nao ha regra propria.
      */
     @Override
     public boolean podeSerExcluida() {

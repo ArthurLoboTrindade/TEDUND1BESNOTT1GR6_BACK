@@ -1,5 +1,6 @@
 package br.ucsal.scmaf.ponto.service;
 
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -21,6 +22,8 @@ import br.ucsal.scmaf.ponto.domain.PontoMonitoramento;
 import br.ucsal.scmaf.ponto.domain.StatusDisponibilidade;
 import br.ucsal.scmaf.ponto.domain.TipoPonto;
 import br.ucsal.scmaf.ponto.repository.PontoRepository;
+import br.ucsal.scmaf.solicitacao.domain.StatusSolicitacao;
+import br.ucsal.scmaf.solicitacao.repository.SolicitacaoUsoRepository;
 
 /**
  * Regras do ponto que precisam do banco. As que nao precisam moram na entidade
@@ -35,12 +38,15 @@ public class PontoService extends BaseService<PontoMonitoramento> {
     private final PontoRepository pontos;
     private final FiscalRepository fiscais;
     private final UsuarioLogado usuarioLogado;
+    private final SolicitacaoUsoRepository solicitacoes;
 
-    public PontoService(PontoRepository pontos, FiscalRepository fiscais, UsuarioLogado usuarioLogado) {
+    public PontoService(PontoRepository pontos, FiscalRepository fiscais, UsuarioLogado usuarioLogado,
+            SolicitacaoUsoRepository solicitacoes) {
         super(pontos, "Ponto de monitoramento");
         this.pontos = pontos;
         this.fiscais = fiscais;
         this.usuarioLogado = usuarioLogado;
+        this.solicitacoes = solicitacoes;
     }
 
     /**
@@ -83,6 +89,28 @@ public class PontoService extends BaseService<PontoMonitoramento> {
             throw new RegraNegocioException("A UC do fiscal esta inativa e nao pode receber novos pontos (RN20).");
         }
         ponto.vincularUnidade(uc);
+    }
+
+    /** RN07 / RF37: ponto com solicitacoes (historico) nao pode ser excluido; o caminho e inativar. */
+    @Override
+    public void excluir(Long id) {
+        buscarPorId(id); // RN17: de outra UC responde 404 antes de qualquer coisa
+        if (solicitacoes.existsByPontoId(id)) {
+            throw new RegraNegocioException(
+                    "O ponto possui solicitacoes vinculadas e nao pode ser excluido. Utilize a inativacao (RN07).");
+        }
+        super.excluir(id);
+    }
+
+    /** QA-13: ponto com reserva aprovada de hoje em diante nao pode ser inativado. */
+    @Override
+    protected void aoInativar(PontoMonitoramento ponto, String motivo, String descricao) {
+        if (solicitacoes.existsByPontoIdAndStatusAndDataUsoGreaterThanEqual(
+                ponto.getId(), StatusSolicitacao.APROVADA, LocalDate.now())) {
+            throw new RegraNegocioException(
+                    "O ponto tem reservas aprovadas a partir de hoje e nao pode ser inativado agora (QA-13).");
+        }
+        super.aoInativar(ponto, motivo, descricao);
     }
 
     private Optional<Long> ucDoFiscalLogado() {
