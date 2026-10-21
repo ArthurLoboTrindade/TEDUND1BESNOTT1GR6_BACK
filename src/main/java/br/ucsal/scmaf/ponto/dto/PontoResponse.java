@@ -24,10 +24,17 @@ public record PontoResponse(
         CoordenadasDados coordenadas,
         StatusDisponibilidade disponibilidade,
         MotivoInativacaoPonto motivoInativacao,
+        Long unidadeConservacaoId,
+        String unidadeConservacaoSigla,
         List<EquipamentoDados> equipamentos,
         List<SoftwareDados> softwares,
         LocalDateTime dataCadastro,
         StatusCadastro status) {
+
+    /** A sigla vai pronta: o colaborador nao pode consultar /api/unidades-conservacao. */
+    private static String siglaDaUc(PontoMonitoramento ponto) {
+        return ponto.getUnidadeConservacao() == null ? null : ponto.getUnidadeConservacao().getSigla();
+    }
 
     public static PontoResponse de(PontoMonitoramento ponto) {
         CapacidadeDados capacidade = ponto.getCapacidade() == null ? null
@@ -43,6 +50,7 @@ public record PontoResponse(
                 .toList();
         return new PontoResponse(ponto.getId(), ponto.getSigla(), ponto.getNome(), ponto.getTipo(),
                 ponto.getDescricao(), capacidade, coordenadas, ponto.getDisponibilidade(),
-                ponto.getMotivoInativacao(), equipamentos, softwares, ponto.getDataCadastro(), ponto.getStatus());
+                ponto.getMotivoInativacao(), ponto.getUnidadeConservacaoId(), siglaDaUc(ponto),
+                equipamentos, softwares, ponto.getDataCadastro(), ponto.getStatus());
     }
 }
