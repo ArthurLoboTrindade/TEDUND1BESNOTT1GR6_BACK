@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import br.ucsal.scmaf.cadastro.domain.UnidadeConservacao;
 import br.ucsal.scmaf.core.domain.EntidadeBase;
 import br.ucsal.scmaf.core.domain.StatusCadastro;
 import br.ucsal.scmaf.core.exception.RegraNegocioException;
@@ -15,7 +16,9 @@ import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 
@@ -31,8 +34,8 @@ import jakarta.persistence.Table;
  *
  * Disponibilidade (livre agora?) e separada do status ATIVO/INATIVO (existe no sistema?).
  *
- * PENDENTE: vinculo com a UC (RN06, @ManyToOne obrigatorio), quando a entidade
- * UnidadeConservacao existir (frente B).
+ * RN06: pertence a exatamente uma UC (FK e NOT NULL na V9).
+ * RN17 e RN20 (UC do fiscal logado, UC ativa) ficam no PontoService.
  */
 @Entity
 @Table(name = "ponto")
@@ -68,6 +71,11 @@ public class PontoMonitoramento extends EntidadeBase {
     @Enumerated(EnumType.STRING)
     @Column(name = "motivo_inativacao", length = 30)
     private MotivoInativacaoPonto motivoInativacao;
+
+    /** RN06. LAZY: o PontoService carrega dentro da transacao. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "uc_id")
+    private UnidadeConservacao unidadeConservacao;
 
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "ponto_id", nullable = false)
@@ -111,6 +119,14 @@ public class PontoMonitoramento extends EntidadeBase {
         this.equipamentos.addAll(novosEquipamentos);
         this.softwares.clear();
         this.softwares.addAll(novosSoftwares);
+    }
+
+    /** RN06: o ponto sempre pertence a uma UC. */
+    public void vincularUnidade(UnidadeConservacao unidade) {
+        if (unidade == null) {
+            throw new RegraNegocioException("O ponto deve pertencer a uma unidade de conservacao (RN06).");
+        }
+        this.unidadeConservacao = unidade;
     }
 
     public boolean exigeEquipamentos() {
@@ -196,6 +212,7 @@ public class PontoMonitoramento extends EntidadeBase {
         estado.put("tipo", tipo);
         estado.put("disponibilidade", disponibilidade);
         estado.put("motivoInativacao", motivoInativacao);
+        estado.put("unidadeConservacaoId", getUnidadeConservacaoId());
         return estado;
     }
 
@@ -233,6 +250,15 @@ public class PontoMonitoramento extends EntidadeBase {
 
     public List<Equipamento> getEquipamentos() {
         return List.copyOf(equipamentos);
+    }
+
+    public UnidadeConservacao getUnidadeConservacao() {
+        return unidadeConservacao;
+    }
+
+    /** O id vem da propria referencia: nao carrega a UC. */
+    public Long getUnidadeConservacaoId() {
+        return unidadeConservacao == null ? null : unidadeConservacao.getId();
     }
 
     public List<SoftwareMonitoramento> getSoftwares() {

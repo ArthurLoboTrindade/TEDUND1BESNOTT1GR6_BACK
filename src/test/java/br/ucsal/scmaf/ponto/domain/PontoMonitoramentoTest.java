@@ -127,6 +127,12 @@ class PontoMonitoramentoTest {
     }
 
     @Test
+    void vincularUnidadeNulaRecusa() {
+        assertThatThrownBy(() -> trilha().vincularUnidade(null))
+                .isInstanceOf(RegraNegocioException.class);
+    }
+
+    @Test
     void reativarLimpaOMotivo() {
         PontoMonitoramento ponto = trilha();
         ponto.inativar("OUTRO");

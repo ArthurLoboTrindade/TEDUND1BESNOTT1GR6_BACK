@@ -4,10 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.mock;
 
 import java.util.List;
 import java.util.Map;
@@ -23,6 +24,12 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 
+import br.ucsal.scmaf.acesso.domain.Fiscal;
+import br.ucsal.scmaf.acesso.repository.FiscalRepository;
+import br.ucsal.scmaf.auditoria.service.AuditoriaService;
+import br.ucsal.scmaf.cadastro.domain.UnidadeConservacao;
+import br.ucsal.scmaf.core.UsuarioLogado;
+import br.ucsal.scmaf.core.exception.RecursoNaoEncontradoException;
 import br.ucsal.scmaf.core.exception.RegraNegocioException;
 import br.ucsal.scmaf.ponto.domain.Capacidade;
 import br.ucsal.scmaf.ponto.domain.Coordenadas;
@@ -31,29 +38,26 @@ import br.ucsal.scmaf.ponto.domain.TipoPonto;
 import br.ucsal.scmaf.ponto.domain.UnidadeCapacidade;
 import br.ucsal.scmaf.ponto.repository.PontoRepository;
 
-
-import br.ucsal.scmaf.auditoria.service.AuditoriaService;
-import br.ucsal.scmaf.core.UsuarioLogado;
-
 @ExtendWith(MockitoExtension.class)
 class PontoServiceTest {
 
     @Mock
     PontoRepository repository;
 
-    PontoService service;
-    
-    AuditoriaService auditoriaService;
+    @Mock
+    FiscalRepository fiscais;
+
+    @Mock
     UsuarioLogado usuarioLogado;
-    
+
+    @Mock
+    AuditoriaService auditoriaService;
+
+    PontoService service;
+
     @BeforeEach
     void criarService() {
-        service = new PontoService(repository);
-
-        auditoriaService = mock(AuditoriaService.class);
-        usuarioLogado = mock(UsuarioLogado.class);
-
-
+        service = new PontoService(repository, fiscais, usuarioLogado);
         service.setAuditoriaService(auditoriaService);
         service.setUsuarioLogado(usuarioLogado);
     }
@@ -64,13 +68,58 @@ class PontoServiceTest {
                 List.of(), List.of());
     }
 
+    private static UnidadeConservacao uc(long id, boolean ativa) {
+        UnidadeConservacao uc = mock(UnidadeConservacao.class);
+        lenient().when(uc.getId()).thenReturn(id);
+        lenient().when(uc.estaAtiva()).thenReturn(ativa);
+        return uc;
+    }
+
+    /** O usuario logado (id 9) e um fiscal da UC informada. */
+    private void fiscalLogadoNa(UnidadeConservacao uc) {
+        Fiscal fiscal = mock(Fiscal.class);
+        lenient().when(fiscal.getUnidadeConservacao()).thenReturn(uc);
+        Long ucId = uc.getId();
+        lenient().when(fiscal.getUnidadeConservacaoId()).thenReturn(ucId);
+        lenient().when(usuarioLogado.id()).thenReturn(Optional.of(9L));
+        lenient().when(fiscais.findByUsuarioId(9L)).thenReturn(Optional.of(fiscal));
+    }
+
     @Test
-    void criarComSiglaNovaSalva() {
+    void criarVinculaAUcDoFiscalLogadoESalva() {
+        UnidadeConservacao uc = uc(5L, true);
+        fiscalLogadoNa(uc);
         PontoMonitoramento novo = trilha("PT-01", "Trilha norte");
         when(repository.existsBySiglaIgnoreCase("PT-01")).thenReturn(false);
         when(repository.saveAndFlush(novo)).thenReturn(novo);
-        
+
         assertThat(service.criar(novo)).isSameAs(novo);
+        assertThat(novo.getUnidadeConservacao()).isSameAs(uc);
+    }
+
+    @Test
+    void criarSemSerFiscalRecusa() {
+        when(usuarioLogado.id()).thenReturn(Optional.of(9L));
+        when(fiscais.findByUsuarioId(9L)).thenReturn(Optional.empty());
+        PontoMonitoramento novo = trilha("PT-01", "Trilha norte");
+        when(repository.existsBySiglaIgnoreCase("PT-01")).thenReturn(false);
+
+        assertThatThrownBy(() -> service.criar(novo))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessageContaining("RN17");
+        verify(repository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void criarComUcInativaRecusa() {
+        fiscalLogadoNa(uc(5L, false));
+        PontoMonitoramento novo = trilha("PT-01", "Trilha norte");
+        when(repository.existsBySiglaIgnoreCase("PT-01")).thenReturn(false);
+
+        assertThatThrownBy(() -> service.criar(novo))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessageContaining("RN20");
+        verify(repository, never()).saveAndFlush(any());
     }
 
     @Test
@@ -82,6 +131,27 @@ class PontoServiceTest {
                 .isInstanceOf(RegraNegocioException.class)
                 .hasMessageContaining("PT-01");
         verify(repository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void fiscalNaoEnxergaPontoDeOutraUc() {
+        fiscalLogadoNa(uc(5L, true));
+        PontoMonitoramento deOutraUc = trilha("PT-09", "Ponto de outra UC");
+        deOutraUc.vincularUnidade(uc(6L, true));
+        when(repository.findById(7L)).thenReturn(Optional.of(deOutraUc));
+
+        assertThatThrownBy(() -> service.buscarPorId(7L)).isInstanceOf(RecursoNaoEncontradoException.class);
+    }
+
+    @Test
+    void fiscalEnxergaPontoDaPropriaUc() {
+        UnidadeConservacao uc = uc(5L, true);
+        fiscalLogadoNa(uc);
+        PontoMonitoramento daUc = trilha("PT-01", "Ponto da UC");
+        daUc.vincularUnidade(uc);
+        when(repository.findById(7L)).thenReturn(Optional.of(daUc));
+
+        assertThat(service.buscarPorId(7L)).isSameAs(daUc);
     }
 
     @Test
@@ -127,5 +197,14 @@ class PontoServiceTest {
         assertThatThrownBy(() -> service.listar(Map.of("tipo", "CAVERNA"), pagina))
                 .isInstanceOf(RegraNegocioException.class)
                 .hasMessageContaining("CAVERNA");
+    }
+
+    @Test
+    void listarComUcInvalidaRecusa() {
+        Pageable pagina = PageRequest.of(0, 20);
+
+        assertThatThrownBy(() -> service.listar(Map.of("unidadeConservacaoId", "abc"), pagina))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessageContaining("abc");
     }
 }
