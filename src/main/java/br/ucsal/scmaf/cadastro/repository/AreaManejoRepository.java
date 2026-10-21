@@ -1,5 +1,6 @@
 package br.ucsal.scmaf.cadastro.repository;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -25,4 +26,6 @@ public interface AreaManejoRepository extends BaseRepository<AreaManejo> {
     Page<AreaManejo> findAll(
             Specification<AreaManejo> especificacao,
             Pageable pageable);
+    @EntityGraph(attributePaths = "tiposManejo")
+    List<AreaManejo> findAllByOrderBySiglaAsc();
 }

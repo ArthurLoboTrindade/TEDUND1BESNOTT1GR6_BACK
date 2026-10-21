@@ -5,6 +5,10 @@ import static org.mockito.Mockito.when;
 
 import java.util.List;
 
+import br.ucsal.scmaf.acesso.repository.FiscalRepository;
+import br.ucsal.scmaf.cadastro.repository.AreaManejoRepository;
+import br.ucsal.scmaf.cadastro.repository.OrgaoGestorRepository;
+import br.ucsal.scmaf.cadastro.repository.UnidadeConservacaoRepository;
 import br.ucsal.scmaf.relatorio.service.RelatorioService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,11 +38,23 @@ class RelatorioServiceTest {
     @Mock
     PontoRepository pontos;
 
+    @Mock
+    OrgaoGestorRepository orgaos;
+
+    @Mock
+    UnidadeConservacaoRepository unidades;
+
+    @Mock
+    AreaManejoRepository areas;
+
+    @Mock
+    FiscalRepository fiscais;
+
     RelatorioService service;
 
     @BeforeEach
     void preparar() {
-        service = new RelatorioService(pontos);
+        service = new RelatorioService(pontos, orgaos, unidades, areas, fiscais);
     }
 
     /** Torre: exige equipamento e software (RN16). */
