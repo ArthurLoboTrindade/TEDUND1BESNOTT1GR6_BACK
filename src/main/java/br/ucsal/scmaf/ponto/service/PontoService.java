@@ -29,8 +29,9 @@ import br.ucsal.scmaf.solicitacao.repository.SolicitacaoUsoRepository;
  * Regras do ponto que precisam do banco. As que nao precisam moram na entidade
  * (RN06, RN09, RN11, RN13, RN16, RF36).
  *
- * RN17: o colaborador (fiscal) so gerencia os pontos da UC dele. Quem nao e fiscal
- * (o USUARIO, que so le) ve todos, para escolher o ponto da solicitacao.
+ * RN17: so o fiscal da UC do ponto cadastra, edita, inativa, reativa e exclui.
+ * A leitura e livre para quem nao e fiscal (o USUARIO escolhe o ponto da solicitacao);
+ * para o fiscal, a lista e a consulta ficam restritas a UC dele.
  */
 @Service
 public class PontoService extends BaseService<PontoMonitoramento> {
@@ -49,11 +50,7 @@ public class PontoService extends BaseService<PontoMonitoramento> {
         this.solicitacoes = solicitacoes;
     }
 
-    /**
-     * RN17: ponto de outra UC responde 404 para o fiscal. Editar, inativar, reativar e excluir
-     * tambem passam por aqui (BaseService), entao a regra vale para todos.
-     * As listas e a UC sao LAZY: sao carregadas aqui, dentro da transacao.
-     */
+    /** RN17 (leitura): para o fiscal, ponto de outra UC responde 404. As listas e a UC sao carregadas aqui. */
     @Override
     @Transactional(readOnly = true)
     public PontoMonitoramento buscarPorId(Long id) {
@@ -66,7 +63,7 @@ public class PontoService extends BaseService<PontoMonitoramento> {
         return ponto;
     }
 
-    /** RN17: para o fiscal, a lista vem sempre filtrada pela UC dele. */
+    /** RN17 (leitura): para o fiscal, a lista vem sempre filtrada pela UC dele. */
     @Override
     @Transactional(readOnly = true)
     public Page<PontoMonitoramento> listar(Map<String, String> filtro, Pageable pageable) {
@@ -91,10 +88,20 @@ public class PontoService extends BaseService<PontoMonitoramento> {
         ponto.vincularUnidade(uc);
     }
 
+    /** RN17 (escrita): editar, inativar, reativar e excluir so pelo fiscal da UC do ponto. */
+    private void exigirFiscalDoPonto(PontoMonitoramento ponto) {
+        Long uc = ucDoFiscalLogado().orElseThrow(() -> new RegraNegocioException(
+                "Somente um fiscal vinculado a uma UC pode gerenciar pontos (RN17)."));
+        if (!uc.equals(ponto.getUnidadeConservacaoId())) {
+            throw new RecursoNaoEncontradoException("Ponto de monitoramento", ponto.getId());
+        }
+    }
+
     /** RN07 / RF37: ponto com solicitacoes (historico) nao pode ser excluido; o caminho e inativar. */
     @Override
     public void excluir(Long id) {
-        buscarPorId(id); // RN17: de outra UC responde 404 antes de qualquer coisa
+        PontoMonitoramento ponto = buscarPorId(id);
+        exigirFiscalDoPonto(ponto);
         if (solicitacoes.existsByPontoId(id)) {
             throw new RegraNegocioException(
                     "O ponto possui solicitacoes vinculadas e nao pode ser excluido. Utilize a inativacao (RN07).");
@@ -102,15 +109,23 @@ public class PontoService extends BaseService<PontoMonitoramento> {
         super.excluir(id);
     }
 
-    /** QA-13: ponto com reserva aprovada de hoje em diante nao pode ser inativado. */
+    /** RN17 + QA-13: ponto com reserva aprovada de hoje em diante nao pode ser inativado. */
     @Override
     protected void aoInativar(PontoMonitoramento ponto, String motivo, String descricao) {
+        exigirFiscalDoPonto(ponto);
         if (solicitacoes.existsByPontoIdAndStatusAndDataUsoGreaterThanEqual(
                 ponto.getId(), StatusSolicitacao.APROVADA, LocalDate.now())) {
             throw new RegraNegocioException(
                     "O ponto tem reservas aprovadas a partir de hoje e nao pode ser inativado agora (QA-13).");
         }
         super.aoInativar(ponto, motivo, descricao);
+    }
+
+    /** RN17. */
+    @Override
+    protected void aoReativar(PontoMonitoramento ponto) {
+        exigirFiscalDoPonto(ponto);
+        super.aoReativar(ponto);
     }
 
     private Optional<Long> ucDoFiscalLogado() {
@@ -128,9 +143,12 @@ public class PontoService extends BaseService<PontoMonitoramento> {
         }
     }
 
-    /** RN21: sigla unica. Na edicao, a propria sigla do ponto nao conta como repetida. */
+    /** RN17 na edicao + RN21: sigla unica (na edicao, a propria sigla do ponto nao conta como repetida). */
     @Override
     protected void validar(PontoMonitoramento entidade, PontoMonitoramento existente) {
+        if (existente != null) {
+            exigirFiscalDoPonto(existente);
+        }
         String sigla = entidade.getSigla();
         boolean repetida = existente == null
                 ? pontos.existsBySiglaIgnoreCase(sigla)

@@ -73,8 +73,8 @@ public class PontoMonitoramento extends EntidadeBase {
     private MotivoInativacaoPonto motivoInativacao;
 
     /** RN06. LAZY: o PontoService carrega dentro da transacao. */
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "uc_id")
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "uc_id", nullable = false)
     private UnidadeConservacao unidadeConservacao;
 
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)

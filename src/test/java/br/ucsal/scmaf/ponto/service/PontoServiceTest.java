@@ -74,6 +74,12 @@ class PontoServiceTest {
                 List.of(), List.of());
     }
 
+    private static PontoMonitoramento pontoDa(UnidadeConservacao uc, String sigla) {
+        PontoMonitoramento ponto = trilha(sigla, "Ponto " + sigla);
+        ponto.vincularUnidade(uc);
+        return ponto;
+    }
+
     private static UnidadeConservacao uc(long id, boolean ativa) {
         UnidadeConservacao uc = mock(UnidadeConservacao.class);
         lenient().when(uc.getId()).thenReturn(id);
@@ -91,6 +97,12 @@ class PontoServiceTest {
         lenient().when(fiscais.findByUsuarioId(9L)).thenReturn(Optional.of(fiscal));
     }
 
+    /** O usuario logado (id 9) e COLABORADOR, mas nao tem registro de fiscal (ex.: duplo@). */
+    private void colaboradorSemFiscal() {
+        when(usuarioLogado.id()).thenReturn(Optional.of(9L));
+        when(fiscais.findByUsuarioId(9L)).thenReturn(Optional.empty());
+    }
+
     @Test
     void criarVinculaAUcDoFiscalLogadoESalva() {
         UnidadeConservacao uc = uc(5L, true);
@@ -105,8 +117,7 @@ class PontoServiceTest {
 
     @Test
     void criarSemSerFiscalRecusa() {
-        when(usuarioLogado.id()).thenReturn(Optional.of(9L));
-        when(fiscais.findByUsuarioId(9L)).thenReturn(Optional.empty());
+        colaboradorSemFiscal();
         PontoMonitoramento novo = trilha("PT-01", "Trilha norte");
         when(repository.existsBySiglaIgnoreCase("PT-01")).thenReturn(false);
 
@@ -142,8 +153,7 @@ class PontoServiceTest {
     @Test
     void fiscalNaoEnxergaPontoDeOutraUc() {
         fiscalLogadoNa(uc(5L, true));
-        PontoMonitoramento deOutraUc = trilha("PT-09", "Ponto de outra UC");
-        deOutraUc.vincularUnidade(uc(6L, true));
+        PontoMonitoramento deOutraUc = pontoDa(uc(6L, true), "PT-09");
         when(repository.findById(7L)).thenReturn(Optional.of(deOutraUc));
 
         assertThatThrownBy(() -> service.buscarPorId(7L)).isInstanceOf(RecursoNaoEncontradoException.class);
@@ -153,16 +163,46 @@ class PontoServiceTest {
     void fiscalEnxergaPontoDaPropriaUc() {
         UnidadeConservacao uc = uc(5L, true);
         fiscalLogadoNa(uc);
-        PontoMonitoramento daUc = trilha("PT-01", "Ponto da UC");
-        daUc.vincularUnidade(uc);
+        PontoMonitoramento daUc = pontoDa(uc, "PT-01");
         when(repository.findById(7L)).thenReturn(Optional.of(daUc));
 
         assertThat(service.buscarPorId(7L)).isSameAs(daUc);
     }
 
     @Test
+    void colaboradorSemFiscalNaoEditaNemExclui() {
+        colaboradorSemFiscal();
+        PontoMonitoramento ponto = pontoDa(uc(5L, true), "PT-01");
+        when(repository.findById(7L)).thenReturn(Optional.of(ponto));
+
+        assertThatThrownBy(() -> service.atualizar(7L, trilha("PT-01", "Outro nome")))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessageContaining("RN17");
+        assertThatThrownBy(() -> service.excluir(7L))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessageContaining("RN17");
+        verify(repository, never()).saveAndFlush(any());
+        verify(repository, never()).delete(any(PontoMonitoramento.class));
+    }
+
+    @Test
+    void reativarSemSerFiscalRecusa() {
+        PontoMonitoramento ponto = pontoDa(uc(5L, true), "PT-01");
+        ponto.inativar("OUTRO");
+        colaboradorSemFiscal();
+        when(repository.findById(7L)).thenReturn(Optional.of(ponto));
+
+        assertThatThrownBy(() -> service.reativar(7L))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessageContaining("RN17");
+        assertThat(ponto.getStatus()).isEqualTo(StatusCadastro.INATIVO);
+    }
+
+    @Test
     void excluirPontoComSolicitacoesRecusa() {
-        when(repository.findById(7L)).thenReturn(Optional.of(trilha("PT-01", "Ponto")));
+        UnidadeConservacao uc = uc(5L, true);
+        fiscalLogadoNa(uc);
+        when(repository.findById(7L)).thenReturn(Optional.of(pontoDa(uc, "PT-01")));
         when(solicitacoes.existsByPontoId(7L)).thenReturn(true);
 
         assertThatThrownBy(() -> service.excluir(7L))
@@ -173,7 +213,9 @@ class PontoServiceTest {
 
     @Test
     void excluirPontoSemSolicitacoesApaga() {
-        PontoMonitoramento ponto = trilha("PT-01", "Ponto");
+        UnidadeConservacao uc = uc(5L, true);
+        fiscalLogadoNa(uc);
+        PontoMonitoramento ponto = pontoDa(uc, "PT-01");
         when(repository.findById(7L)).thenReturn(Optional.of(ponto));
         when(solicitacoes.existsByPontoId(7L)).thenReturn(false);
 
@@ -184,7 +226,9 @@ class PontoServiceTest {
 
     @Test
     void inativarComReservaFuturaRecusa() {
-        PontoMonitoramento ponto = trilha("PT-01", "Ponto");
+        UnidadeConservacao uc = uc(5L, true);
+        fiscalLogadoNa(uc);
+        PontoMonitoramento ponto = pontoDa(uc, "PT-01");
         when(repository.findById(7L)).thenReturn(Optional.of(ponto));
         when(solicitacoes.existsByPontoIdAndStatusAndDataUsoGreaterThanEqual(any(), eq(StatusSolicitacao.APROVADA), any()))
                 .thenReturn(true);
@@ -198,7 +242,9 @@ class PontoServiceTest {
 
     @Test
     void inativarSemReservaFuturaInativa() {
-        PontoMonitoramento ponto = trilha("PT-01", "Ponto");
+        UnidadeConservacao uc = uc(5L, true);
+        fiscalLogadoNa(uc);
+        PontoMonitoramento ponto = pontoDa(uc, "PT-01");
         when(repository.findById(7L)).thenReturn(Optional.of(ponto));
         when(solicitacoes.existsByPontoIdAndStatusAndDataUsoGreaterThanEqual(any(), eq(StatusSolicitacao.APROVADA), any()))
                 .thenReturn(false);
@@ -210,7 +256,9 @@ class PontoServiceTest {
 
     @Test
     void editarCopiaOsDadosParaOExistente() {
-        PontoMonitoramento existente = trilha("PT-01", "Nome antigo");
+        UnidadeConservacao uc = uc(5L, true);
+        fiscalLogadoNa(uc);
+        PontoMonitoramento existente = pontoDa(uc, "PT-01");
         PontoMonitoramento dados = trilha("PT-01", "Nome novo");
         when(repository.findById(7L)).thenReturn(Optional.of(existente));
         when(repository.existsBySiglaIgnoreCaseAndIdNot(eq("PT-01"), any())).thenReturn(false);
@@ -224,12 +272,16 @@ class PontoServiceTest {
 
     @Test
     void editarParaSiglaDeOutroPontoRecusa() {
-        PontoMonitoramento existente = trilha("PT-01", "Ponto");
+        UnidadeConservacao uc = uc(5L, true);
+        fiscalLogadoNa(uc);
+        PontoMonitoramento existente = pontoDa(uc, "PT-01");
         PontoMonitoramento dados = trilha("PT-02", "Ponto");
         when(repository.findById(7L)).thenReturn(Optional.of(existente));
         when(repository.existsBySiglaIgnoreCaseAndIdNot(eq("PT-02"), any())).thenReturn(true);
 
-        assertThatThrownBy(() -> service.atualizar(7L, dados)).isInstanceOf(RegraNegocioException.class);
+        assertThatThrownBy(() -> service.atualizar(7L, dados))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessageContaining("PT-02");
         assertThat(existente.getSigla()).isEqualTo("PT-01");
     }
 
