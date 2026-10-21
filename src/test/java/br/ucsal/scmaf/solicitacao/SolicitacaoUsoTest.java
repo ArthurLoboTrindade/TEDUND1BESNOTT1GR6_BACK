@@ -8,6 +8,7 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.Set;
 
+import br.ucsal.scmaf.ponto.domain.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -15,16 +16,6 @@ import br.ucsal.scmaf.acesso.domain.Perfil;
 import br.ucsal.scmaf.acesso.domain.Usuario;
 import br.ucsal.scmaf.core.domain.Contato;
 import br.ucsal.scmaf.core.exception.RegraNegocioException;
-import br.ucsal.scmaf.ponto.domain.Capacidade;
-import br.ucsal.scmaf.ponto.domain.Coordenadas;
-import br.ucsal.scmaf.ponto.domain.DadosSoftware;
-import br.ucsal.scmaf.ponto.domain.Equipamento;
-import br.ucsal.scmaf.ponto.domain.PontoMonitoramento;
-import br.ucsal.scmaf.ponto.domain.SoftwareMonitoramento;
-import br.ucsal.scmaf.ponto.domain.TipoEquipamento;
-import br.ucsal.scmaf.ponto.domain.TipoLicenca;
-import br.ucsal.scmaf.ponto.domain.TipoPonto;
-import br.ucsal.scmaf.ponto.domain.UnidadeCapacidade;
 import br.ucsal.scmaf.solicitacao.domain.SolicitacaoUso;
 import br.ucsal.scmaf.solicitacao.domain.StatusSolicitacao;
 
@@ -151,5 +142,55 @@ class SolicitacaoUsoTest {
     void pontosDiferentesNaoConflitam() {
         assertThat(solicitacao(torre(1L, "T-01"), "07:00", "09:30")
                 .conflitaCom(solicitacao(torre(2L, "T-02"), "07:00", "09:30"))).isFalse();
+    }
+
+    // ---------- SOLIC-004: transicoes ----------
+
+    @Test
+    void naoAprovaDuasVezes() {
+        SolicitacaoUso s = solicitacao(torre(1L, "T-01"), "07:00", "09:30");
+        s.aprovar(usuario(5L));
+
+        assertThatThrownBy(() -> s.aprovar(usuario(5L))).isInstanceOf(RegraNegocioException.class);
+    }
+
+    @Test
+    void naoReprovaDepoisDeAprovada() {
+        SolicitacaoUso s = solicitacao(torre(1L, "T-01"), "07:00", "09:30");
+        s.aprovar(usuario(5L));
+
+        assertThatThrownBy(() -> s.reprovar(usuario(5L), "motivo")).isInstanceOf(RegraNegocioException.class);
+        assertThat(s.getStatus()).isEqualTo(StatusSolicitacao.APROVADA);
+    }
+
+    @Test
+    void naoCancelaDepoisDeAprovada() { // QA-14
+        SolicitacaoUso s = solicitacao(torre(1L, "T-01"), "07:00", "09:30");
+        s.aprovar(usuario(5L));
+
+        assertThatThrownBy(s::cancelar).isInstanceOf(RegraNegocioException.class);
+    }
+
+    @Test
+    void naoConfirmaLiberacaoSemAprovar() {
+        SolicitacaoUso s = solicitacao(torre(1L, "T-01"), "07:00", "09:30");
+
+        assertThatThrownBy(s::confirmarLiberacao).isInstanceOf(RegraNegocioException.class);
+        assertThat(s.getStatus()).isEqualTo(StatusSolicitacao.PENDENTE);
+    }
+
+    @Test
+    void confirmarLiberacaoConcluiEDevolveOPonto() {
+        PontoMonitoramento ponto = torre(1L, "T-01");
+        SolicitacaoUso s = solicitacao(ponto, "07:00", "09:30");
+        s.aprovar(usuario(5L));
+        ponto.reservar();
+
+        s.confirmarLiberacao();
+
+        assertThat(s.getStatus()).isEqualTo(StatusSolicitacao.CONCLUIDA);
+        assertThat(s.getDataLiberacao()).isNotNull();
+        assertThat(ponto.getDisponibilidade()).isEqualTo(StatusDisponibilidade.DISPONIVEL);
+        assertThatThrownBy(s::confirmarLiberacao).isInstanceOf(RegraNegocioException.class);
     }
 }
