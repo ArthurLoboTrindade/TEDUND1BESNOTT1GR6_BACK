@@ -3,6 +3,7 @@ package br.ucsal.scmaf.solicitacao.repository;
 import java.time.LocalDate;
 import java.util.List;
 
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -15,6 +16,12 @@ import br.ucsal.scmaf.solicitacao.domain.StatusSolicitacao;
 public interface SolicitacaoUsoRepository extends JpaRepository<SolicitacaoUso, Long> {
 
     List<SolicitacaoUso> findBySolicitanteId(Long solicitanteId);
+
+    @EntityGraph(attributePaths = {"ponto", "solicitante"})
+    @Query("SELECT s FROM SolicitacaoUso s WHERE s.status = :status "
+            + "AND s.ponto.unidadeConservacao.id = :unidadeConservacaoId ORDER BY s.dataSolicitacao")
+    List<SolicitacaoUso> findByStatusAndPontoUnidadeConservacaoIdOrderByDataSolicitacaoAsc(
+            @Param("status") StatusSolicitacao status, @Param("unidadeConservacaoId") Long unidadeConservacaoId);
 
     @Query("SELECT s FROM SolicitacaoUso s WHERE s.ponto.id = :pontoId AND s.dataUso = :dataUso AND s.status = :status")
     List<SolicitacaoUso> findConflitos(@Param("pontoId") Long pontoId,

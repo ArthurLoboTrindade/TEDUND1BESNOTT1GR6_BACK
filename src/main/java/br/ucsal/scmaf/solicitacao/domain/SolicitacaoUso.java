@@ -3,6 +3,8 @@ package br.ucsal.scmaf.solicitacao.domain;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.Map;
+
 import br.ucsal.scmaf.acesso.domain.Usuario;
 import br.ucsal.scmaf.core.exception.RegraNegocioException;
 import br.ucsal.scmaf.ponto.domain.PontoMonitoramento;
@@ -29,7 +31,8 @@ public class SolicitacaoUso extends Solicitacao {
         super();
 
     }
-public SolicitacaoUso(PontoMonitoramento ponto, Usuario solicitante, LocalDate dataUso, LocalTime horaInicio, LocalTime horaFim) {
+
+    public SolicitacaoUso(PontoMonitoramento ponto, Usuario solicitante, LocalDate dataUso, LocalTime horaInicio, LocalTime horaFim) {
         super(ponto, solicitante);
         aplicarJanela(validarJanela(dataUso, horaInicio, horaFim));
     }
@@ -74,33 +77,33 @@ public SolicitacaoUso(PontoMonitoramento ponto, Usuario solicitante, LocalDate d
         }
         return getJanelaUso().conflitaCom(outra.getJanelaUso());
     }
-public LocalDate getDataUso() { 
+
+    /** RF51 + RN13: o usuario confirma a liberacao; o ponto volta a DISPONIVEL. */
+    public void confirmarLiberacao() {
+        verificarTransicao(StatusSolicitacao.CONCLUIDA, "Apenas solicitações APROVADAS podem ter a liberação confirmada.");
+        getPonto().liberar();
+        mudarStatus(StatusSolicitacao.CONCLUIDA);
+        this.dataLiberacao = LocalDateTime.now(); // RN22
+    }
+
+    @Override
+    public Map<String, Object> estadoAtual() {
+        Map<String, Object> estado = super.estadoAtual();
+        estado.put("dataUso", dataUso);
+        estado.put("horaInicio", horaInicio);
+        estado.put("horaFim", horaFim);
+        estado.put("dataLiberacao", dataLiberacao);
+        return estado;
+    }
+
+    public LocalDate getDataUso() {
     return dataUso; 
 }
-    public void setDataUso(LocalDate dataUso) { 
-        this.dataUso = dataUso; 
-
-    }
-    public LocalTime getHoraInicio() { 
+    public LocalTime getHoraInicio() {
         return horaInicio; 
     }
-    public void setHoraInicio(LocalTime horaInicio){ 
-        this.horaInicio = horaInicio; 
-    }
-    
     public LocalTime getHoraFim() {
-         return horaFim;
-         }
-    
-    public void setHoraFim(LocalTime horaFim) { 
-        this.horaFim = horaFim; 
+        return horaFim;
     }
-
-    public LocalDateTime getDataLiberacao() { 
-        return dataLiberacao; 
-    }
-
-    public void setDataLiberacao(LocalDateTime dataLiberacao) { 
-        this.dataLiberacao = dataLiberacao; 
-    }
+    public LocalDateTime getDataLiberacao() {return dataLiberacao;}
 }
