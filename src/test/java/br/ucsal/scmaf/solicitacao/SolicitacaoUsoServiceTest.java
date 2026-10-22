@@ -153,6 +153,42 @@ class SolicitacaoUsoServiceTest {
         assertThat(lista).hasSize(1);
     }
 
+    @Test
+    void criarGravaAuditoria() { // RF28
+        PontoMonitoramento ponto = torre(1L, "T-01");
+        ponto.vincularUnidade(UC_A);
+        when(usuarios.findById(1L)).thenReturn(Optional.of(usuario(1L)));
+        when(pontos.findById(1L)).thenReturn(Optional.of(ponto));
+        when(solicitacoes.save(any(SolicitacaoUso.class))).thenAnswer(chamada -> chamada.getArgument(0));
+
+        service.criar(pedido(1L), 1L);
+
+        verify(auditoria).registrar(eq(AcaoAuditoria.CRIACAO), any(SolicitacaoUso.class), any(), eq(1L));
+    }
+
+    @Test
+    void editarGravaAuditoria() { // RF28
+        SolicitacaoUso s = doUsuario1();
+        PontoMonitoramento ponto = s.getPonto();
+        when(solicitacoes.findById(10L)).thenReturn(Optional.of(s));
+        when(pontos.findById(1L)).thenReturn(Optional.of(ponto));
+
+        service.editar(10L, new SolicitacaoUsoRequestDTO(1L, AMANHA, LocalTime.of(13, 0), LocalTime.of(14, 0)), 1L);
+
+        verify(auditoria).registrar(eq(AcaoAuditoria.ALTERACAO), eq(s), any(), eq(1L));
+    }
+
+    @Test
+    void cancelarGravaAuditoria() { // RF28
+        SolicitacaoUso s = doUsuario1();
+        when(solicitacoes.findById(10L)).thenReturn(Optional.of(s));
+
+        service.cancelar(10L, 1L);
+
+        assertThat(s.getStatus()).isEqualTo(StatusSolicitacao.CANCELADA);
+        verify(auditoria).registrar(eq(AcaoAuditoria.CANCELAMENTO), eq(s), any(), eq(1L));
+    }
+
     // ---------- SOLIC-004 ----------
 
     @Test
