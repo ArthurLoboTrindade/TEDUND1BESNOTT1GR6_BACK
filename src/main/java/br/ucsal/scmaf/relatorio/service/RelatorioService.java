@@ -31,8 +31,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import static br.ucsal.scmaf.solicitacao.domain.StatusSolicitacao.*;
-
 @Service
 @Transactional(readOnly = true)
 public class RelatorioService {
@@ -58,8 +56,7 @@ public class RelatorioService {
     }
 
     /**
-     * RF46 (parte dos pontos): todos os pontos cadastrados, ativos e inativos, por sigla.
-     * PENDENTE RN17: so os pontos da UC do colaborador, quando o ponto tiver UC (BACK #46).
+     * RF46 + RN17: os pontos da UC do fiscal logado, ativos e inativos, por sigla.
      */
     public List<PontoResponse> pontosDoColaborador(Long usuarioId) {
         Long uc = fiscais.findByUsuarioId(usuarioId)
