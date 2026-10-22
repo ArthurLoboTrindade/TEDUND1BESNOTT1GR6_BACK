@@ -102,7 +102,7 @@ class RelatorioServiceTest {
         inativo.inativar("MANUTENCAO");
         when(pontos.daUnidadeConservacao(50L)).thenReturn(List.of(ativo, inativo));
 
-        List<PontoResponse> relatorio = service.pontosDoColaborador(5L);
+        List<PontoResponse> relatorio = service.pontosDoColaborador(5L, "Colaborador").pontos();
 
         assertThat(relatorio).extracting(PontoResponse::sigla).containsExactly("T-01", "T-02");
         assertThat(relatorio.get(0).status()).isEqualTo(StatusCadastro.ATIVO);
@@ -114,7 +114,7 @@ class RelatorioServiceTest {
     void copiaTodasAsInformacoesDoPonto() {
         when(pontos.daUnidadeConservacao(50L)).thenReturn(List.of(torre("T-01")));
 
-        PontoResponse linha = service.pontosDoColaborador(5L).get(0);
+        PontoResponse linha = service.pontosDoColaborador(5L, "Colaborador").pontos().get(0);
 
         assertThat(linha.nome()).isEqualTo("Torre T-01");
         assertThat(linha.tipo()).isEqualTo(TipoPonto.TORRE_OBSERVACAO);
@@ -130,11 +130,11 @@ class RelatorioServiceTest {
     void semPontosDevolveListaVazia() {
         when(pontos.daUnidadeConservacao(50L)).thenReturn(List.of());
 
-        assertThat(service.pontosDoColaborador(5L)).isEmpty();
+        assertThat(service.pontosDoColaborador(5L, "Colaborador").pontos()).isEmpty();
     }
 
     @Test
     void colaboradorSemFiscalNaoTemRelatorioDePontos() { // RN17; o usuario 7 nao e fiscal
-        assertThatThrownBy(() -> service.pontosDoColaborador(7L)).isInstanceOf(RegraNegocioException.class);
+        assertThatThrownBy(() -> service.pontosDoColaborador(7L, "Colaborador")).isInstanceOf(RegraNegocioException.class);
     }
 }

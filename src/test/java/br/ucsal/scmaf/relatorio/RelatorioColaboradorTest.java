@@ -31,6 +31,7 @@ import br.ucsal.scmaf.ponto.domain.TipoLicenca;
 import br.ucsal.scmaf.ponto.domain.TipoPonto;
 import br.ucsal.scmaf.ponto.domain.UnidadeCapacidade;
 import br.ucsal.scmaf.ponto.repository.PontoRepository;
+import br.ucsal.scmaf.relatorio.dto.RelatorioSolicitacoesResponse;
 import br.ucsal.scmaf.relatorio.dto.SolicitacaoRelatorioLinha;
 import br.ucsal.scmaf.relatorio.service.RelatorioService;
 import br.ucsal.scmaf.solicitacao.domain.SolicitacaoInstalacao;
@@ -85,8 +86,11 @@ class RelatorioColaboradorTest {
         concluida.confirmarLiberacao();
         when(solicitacoes.avaliadasPor(5L, AVALIADAS)).thenReturn(List.of(aprovada, reprovada, concluida));
 
-        List<SolicitacaoRelatorioLinha> linhas = service.solicitacoesAvaliadasPor(5L);
+        RelatorioSolicitacoesResponse relatorio = service.solicitacoesAvaliadasPor(5L, "Colaborador");
+        List<SolicitacaoRelatorioLinha> linhas = relatorio.solicitacoes();
 
+        assertThat(relatorio.emitidoPor()).isEqualTo("Colaborador");
+        assertThat(relatorio.emitidoEm()).isNotNull();
         assertThat(linhas).extracting(SolicitacaoRelatorioLinha::resultado)
                 .containsExactly("APROVADA", "REPROVADA", "APROVADA");
         assertThat(linhas.get(1).justificativa()).isEqualTo("Area em manutencao");
@@ -105,7 +109,7 @@ class RelatorioColaboradorTest {
         inst.reprovar(pessoa("Colaborador"), "Sem energia no ponto");
         when(solicitacoes.avaliadasPor(5L, AVALIADAS)).thenReturn(List.of(inst));
 
-        SolicitacaoRelatorioLinha linha = service.solicitacoesAvaliadasPor(5L).get(0);
+        SolicitacaoRelatorioLinha linha = service.solicitacoesAvaliadasPor(5L, "Colaborador").solicitacoes().get(0);
 
         assertThat(linha.tipo()).isEqualTo("INSTALACAO");
         assertThat(linha.equipamentos()).containsExactly("CAMERA", "SENSOR");

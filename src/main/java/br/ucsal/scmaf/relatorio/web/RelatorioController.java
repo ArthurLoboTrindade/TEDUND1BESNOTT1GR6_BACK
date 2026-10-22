@@ -1,18 +1,15 @@
 package br.ucsal.scmaf.relatorio.web;
 
 import br.ucsal.scmaf.acesso.service.UsuarioAutenticado;
-import br.ucsal.scmaf.ponto.dto.PontoResponse;
 import br.ucsal.scmaf.relatorio.dto.RelatorioFiscaisResponse;
 import br.ucsal.scmaf.relatorio.dto.RelatorioHierarquicoResponse;
+import br.ucsal.scmaf.relatorio.dto.RelatorioPontosResponse;
 import br.ucsal.scmaf.relatorio.dto.RelatorioSolicitacoesResponse;
-import br.ucsal.scmaf.relatorio.dto.SolicitacaoRelatorioLinha;
 import br.ucsal.scmaf.relatorio.service.RelatorioService;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/relatorios")
@@ -24,16 +21,16 @@ public class RelatorioController {
         this.relatorios = relatorios;
     }
 
-    /** RF46 + RN17: pontos da UC do fiscal logado. */
+    /** RF46 + RN17 + RN24: pontos da UC do fiscal logado. */
     @GetMapping("/colaborador/pontos")
-    public List<PontoResponse> pontosDoColaborador(@AuthenticationPrincipal UsuarioAutenticado usuario) {
-        return relatorios.pontosDoColaborador(usuario.getId());
+    public RelatorioPontosResponse pontosDoColaborador(@AuthenticationPrincipal UsuarioAutenticado usuario) {
+        return relatorios.pontosDoColaborador(usuario.getId(), usuario.getNome());
     }
 
-    /** RF46: solicitacoes aprovadas e reprovadas pelo colaborador logado. */
+    /** RF46 + RN24: solicitacoes aprovadas e reprovadas pelo colaborador logado. */
     @GetMapping("/colaborador/solicitacoes")
-    public List<SolicitacaoRelatorioLinha> solicitacoesAvaliadas(@AuthenticationPrincipal UsuarioAutenticado usuario) {
-        return relatorios.solicitacoesAvaliadasPor(usuario.getId());
+    public RelatorioSolicitacoesResponse solicitacoesAvaliadas(@AuthenticationPrincipal UsuarioAutenticado usuario) {
+        return relatorios.solicitacoesAvaliadasPor(usuario.getId(), usuario.getNome());
     }
 
     /** RF55 + RN18. A rota /usuario/** ja e so do USUARIO no SecurityConfig. */
