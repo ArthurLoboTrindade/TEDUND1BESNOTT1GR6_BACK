@@ -10,7 +10,9 @@ import java.util.Set;
 import br.ucsal.scmaf.acesso.domain.Usuario;
 import br.ucsal.scmaf.core.exception.RegraNegocioException;
 import br.ucsal.scmaf.ponto.domain.DadosSoftware;
+import br.ucsal.scmaf.ponto.domain.Equipamento;
 import br.ucsal.scmaf.ponto.domain.PontoMonitoramento;
+import br.ucsal.scmaf.ponto.domain.SoftwareMonitoramento;
 import br.ucsal.scmaf.ponto.domain.TipoEquipamento;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
@@ -24,6 +26,7 @@ import jakarta.persistence.Table;
 
 /**
  * Pedido de instalacao de equipamentos e softwares num ponto (RF52-RF54).
+ * O colaborador aprova, reprova e conclui (RF42-RF45); na conclusao os itens entram no ponto (RF44).
  */
 @Entity
 @Table(name = "solicitacao_instalacao")
@@ -61,6 +64,45 @@ public class SolicitacaoInstalacao extends Solicitacao {
         validarPonto(ponto);
         definirConteudo(equipamentos, softwares);
         setPonto(ponto);
+    }
+
+    /**
+     * RF44: so APROVADA vira CONCLUIDA. Os itens entram no ponto: um Equipamento por tipo (sem descricao)
+     * e um SoftwareMonitoramento por software, com as especies/atividades informadas na conclusao
+     * (uma lista por software, na ordem da solicitacao; o RF34 exige ao menos uma).
+     * Tudo e validado antes de mexer no ponto.
+     */
+    public void concluir(List<List<String>> especiesPorSoftware) {
+        verificarTransicao(StatusSolicitacao.CONCLUIDA, "Apenas solicitações APROVADAS podem ter a instalação concluída.");
+        PontoMonitoramento ponto = getPonto();
+        if (!ponto.estaAtiva()) {
+            throw new RegraNegocioException("Ponto de monitoramento inativo não pode receber a instalação (RN20).");
+        }
+        List<List<String>> informadas = especiesPorSoftware == null ? List.of() : especiesPorSoftware;
+        if (informadas.size() != softwares.size()) {
+            throw new RegraNegocioException(
+                    "Informe as espécies ou atividades de cada software, na ordem da solicitação (RF44).");
+        }
+        List<SoftwareMonitoramento> novos = new ArrayList<>();
+        for (int i = 0; i < softwares.size(); i++) {
+            List<String> brutas = informadas.get(i) == null ? List.of() : informadas.get(i);
+            List<String> especies = brutas.stream()
+                    .filter(especie -> especie != null && !especie.isBlank())
+                    .map(String::trim)
+                    .toList();
+            DadosSoftware dados = softwares.get(i);
+            if (especies.isEmpty()) {
+                throw new RegraNegocioException(
+                        "Informe ao menos uma espécie ou atividade para o software " + dados.getNome() + " (RF44).");
+            }
+            DadosSoftware copia = new DadosSoftware(dados.getNome(), dados.getUrlDownload(), dados.getTipoLicenca(),
+                    dados.getObjetivo());
+            novos.add(new SoftwareMonitoramento(copia, especies));
+        }
+        equipamentos.forEach(tipo -> ponto.adicionarEquipamento(new Equipamento(tipo, null)));
+        novos.forEach(ponto::adicionarSoftware);
+        mudarStatus(StatusSolicitacao.CONCLUIDA);
+        this.dataInstalacao = LocalDateTime.now(); // RN22: data do servidor
     }
 
     private void definirConteudo(Set<TipoEquipamento> novosEquipamentos, List<DadosSoftware> novosSoftwares) {

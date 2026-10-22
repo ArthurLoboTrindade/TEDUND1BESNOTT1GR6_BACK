@@ -1,14 +1,18 @@
 package br.ucsal.scmaf.solicitacao.service;
 
+import br.ucsal.scmaf.acesso.domain.Fiscal;
 import br.ucsal.scmaf.acesso.domain.Usuario;
+import br.ucsal.scmaf.acesso.repository.FiscalRepository;
 import br.ucsal.scmaf.acesso.repository.UsuarioRepository;
 import br.ucsal.scmaf.auditoria.domain.AcaoAuditoria;
 import br.ucsal.scmaf.auditoria.service.AuditoriaService;
 import br.ucsal.scmaf.core.exception.RecursoNaoEncontradoException;
+import br.ucsal.scmaf.core.exception.RegraNegocioException;
 import br.ucsal.scmaf.ponto.domain.DadosSoftware;
 import br.ucsal.scmaf.ponto.domain.PontoMonitoramento;
 import br.ucsal.scmaf.ponto.repository.PontoRepository;
 import br.ucsal.scmaf.solicitacao.domain.SolicitacaoInstalacao;
+import br.ucsal.scmaf.solicitacao.domain.StatusSolicitacao;
 import br.ucsal.scmaf.solicitacao.dto.SolicitacaoInstalacaoRequestDTO;
 import br.ucsal.scmaf.solicitacao.dto.SolicitacaoInstalacaoResponseDTO;
 import br.ucsal.scmaf.solicitacao.repository.SolicitacaoInstalacaoRepository;
@@ -25,13 +29,16 @@ public class SolicitacaoInstalacaoService {
     private final PontoRepository pontos;
     private final UsuarioRepository usuarios;
     private final AuditoriaService auditoria;
+    private final FiscalRepository fiscais;
 
     public SolicitacaoInstalacaoService(SolicitacaoInstalacaoRepository solicitacoes, PontoRepository pontos,
-                                        UsuarioRepository usuarios, AuditoriaService auditoria) {
+                                        UsuarioRepository usuarios, AuditoriaService auditoria,
+                                        FiscalRepository fiscais) {
         this.solicitacoes = solicitacoes;
         this.pontos = pontos;
         this.usuarios = usuarios;
         this.auditoria = auditoria;
+        this.fiscais = fiscais;
     }
 
     /** RF52: solicitante e data vem do servidor (RN22); ponto inativo e recusado na entidade (RN20). */
@@ -70,6 +77,78 @@ public class SolicitacaoInstalacaoService {
         return solicitacoes.findBySolicitanteId(usuarioId).stream()
                 .map(SolicitacaoInstalacaoResponseDTO::de)
                 .toList();
+    }
+
+    /** RF42 + RN17: pendentes dos pontos da UC do fiscal logado, da mais antiga para a mais nova. */
+    @Transactional(readOnly = true)
+    public List<SolicitacaoInstalacaoResponseDTO> listarPendentes(Long usuarioId) {
+        return daUc(StatusSolicitacao.PENDENTE, usuarioId);
+    }
+
+    /** RF44 + RN17: aprovadas, aguardando a instalacao. */
+    @Transactional(readOnly = true)
+    public List<SolicitacaoInstalacaoResponseDTO> listarAprovadas(Long usuarioId) {
+        return daUc(StatusSolicitacao.APROVADA, usuarioId);
+    }
+
+    /** RF43 + RN17 + RN20: so PENDENTE (na entidade); grava avaliador e data do servidor. */
+    @Transactional
+    public void aprovar(Long id, Long avaliadorId) {
+        SolicitacaoInstalacao solicitacao = daUcDoFiscal(id, avaliadorId);
+        if (!solicitacao.getPonto().estaAtiva()) {
+            throw new RegraNegocioException("Ponto de monitoramento inativo não pode ter instalação aprovada (RN20).");
+        }
+        Map<String, Object> anterior = solicitacao.estadoAtual();
+        solicitacao.aprovar(avaliador(avaliadorId));
+        auditoria.registrar(AcaoAuditoria.APROVACAO, solicitacao, anterior, avaliadorId); // RF28
+    }
+
+    /** RF45 + RN14 + RN17. */
+    @Transactional
+    public void reprovar(Long id, String justificativa, Long avaliadorId) {
+        SolicitacaoInstalacao solicitacao = daUcDoFiscal(id, avaliadorId);
+        Map<String, Object> anterior = solicitacao.estadoAtual();
+        solicitacao.reprovar(avaliador(avaliadorId), justificativa);
+        auditoria.registrar(AcaoAuditoria.REPROVACAO, solicitacao, anterior, avaliadorId); // RF28
+    }
+
+    /** RF44 + RN17 (RN20 e as especies na entidade). Auditoria como ALTERACAO: o AcaoAuditoria nao tem CONCLUSAO. */
+    @Transactional
+    public void concluir(Long id, List<List<String>> especiesPorSoftware, Long avaliadorId) {
+        SolicitacaoInstalacao solicitacao = daUcDoFiscal(id, avaliadorId);
+        Map<String, Object> anterior = solicitacao.estadoAtual();
+        solicitacao.concluir(especiesPorSoftware);
+        auditoria.registrar(AcaoAuditoria.ALTERACAO, solicitacao, anterior, avaliadorId); // RF28
+    }
+
+    private List<SolicitacaoInstalacaoResponseDTO> daUc(StatusSolicitacao status, Long usuarioId) {
+        return solicitacoes.buscarPorStatusDaUc(status, ucDoFiscal(usuarioId)).stream()
+                .map(SolicitacaoInstalacaoResponseDTO::de)
+                .toList();
+    }
+
+    // RN17: pedido de ponto de outra UC e tratado como inexistente (mesma regra do PontoService e do SOLIC-004)
+    private SolicitacaoInstalacao daUcDoFiscal(Long id, Long usuarioId) {
+        Long uc = ucDoFiscal(usuarioId);
+        SolicitacaoInstalacao solicitacao = solicitacoes.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Solicitacao", id));
+        if (!uc.equals(solicitacao.getPonto().getUnidadeConservacaoId())) {
+            throw new RecursoNaoEncontradoException("Solicitacao", id);
+        }
+        return solicitacao;
+    }
+
+    // RN17: colaborador sem registro de fiscal nao avalia
+    private Long ucDoFiscal(Long usuarioId) {
+        return fiscais.findByUsuarioId(usuarioId)
+                .map(Fiscal::getUnidadeConservacaoId)
+                .orElseThrow(() -> new RegraNegocioException(
+                        "Somente um fiscal vinculado a uma UC pode avaliar solicitações (RN17)."));
+    }
+
+    // O colaborador logado existe: so a referencia, sem consulta (a FK avaliador_id guarda o vinculo)
+    private Usuario avaliador(Long avaliadorId) {
+        return usuarios.getReferenceById(avaliadorId);
     }
 
     private PontoMonitoramento ponto(Long pontoId) {

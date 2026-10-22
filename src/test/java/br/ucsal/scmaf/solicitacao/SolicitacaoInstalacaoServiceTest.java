@@ -21,6 +21,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import br.ucsal.scmaf.acesso.repository.FiscalRepository;
 import br.ucsal.scmaf.acesso.repository.UsuarioRepository;
 import br.ucsal.scmaf.core.exception.RecursoNaoEncontradoException;
 import br.ucsal.scmaf.ponto.domain.TipoEquipamento;
@@ -48,11 +49,14 @@ class SolicitacaoInstalacaoServiceTest {
     @Mock
     AuditoriaService auditoria;
 
+    @Mock
+    FiscalRepository fiscais;
+
     SolicitacaoInstalacaoService service;
 
     @BeforeEach
     void preparar() {
-        service = new SolicitacaoInstalacaoService(solicitacoes, pontos, usuarios, auditoria);
+        service = new SolicitacaoInstalacaoService(solicitacoes, pontos, usuarios, auditoria, fiscais);
     }
 
     private static SolicitacaoInstalacaoRequestDTO pedido(Long pontoId) {
