@@ -24,6 +24,7 @@ import br.ucsal.scmaf.ponto.domain.TipoPonto;
 import br.ucsal.scmaf.ponto.repository.PontoRepository;
 import br.ucsal.scmaf.solicitacao.domain.StatusSolicitacao;
 import br.ucsal.scmaf.solicitacao.repository.SolicitacaoUsoRepository;
+import br.ucsal.scmaf.solicitacao.repository.SolicitacaoInstalacaoRepository;
 
 /**
  * Regras do ponto que precisam do banco. As que nao precisam moram na entidade
@@ -40,14 +41,16 @@ public class PontoService extends BaseService<PontoMonitoramento> {
     private final FiscalRepository fiscais;
     private final UsuarioLogado usuarioLogado;
     private final SolicitacaoUsoRepository solicitacoes;
+    private final SolicitacaoInstalacaoRepository instalacoes;
 
     public PontoService(PontoRepository pontos, FiscalRepository fiscais, UsuarioLogado usuarioLogado,
-            SolicitacaoUsoRepository solicitacoes) {
+            SolicitacaoUsoRepository solicitacoes, SolicitacaoInstalacaoRepository instalacoes) {
         super(pontos, "Ponto de monitoramento");
         this.pontos = pontos;
         this.fiscais = fiscais;
         this.usuarioLogado = usuarioLogado;
         this.solicitacoes = solicitacoes;
+        this.instalacoes = instalacoes;
     }
 
     /** RN17 (leitura): para o fiscal, ponto de outra UC responde 404. As listas e a UC sao carregadas aqui. */
@@ -102,7 +105,7 @@ public class PontoService extends BaseService<PontoMonitoramento> {
     public void excluir(Long id) {
         PontoMonitoramento ponto = buscarPorId(id);
         exigirFiscalDoPonto(ponto);
-        if (solicitacoes.existsByPontoId(id)) {
+        if (solicitacoes.existsByPontoId(id) || instalacoes.existsByPontoId(id)) {
             throw new RegraNegocioException(
                     "O ponto possui solicitacoes vinculadas e nao pode ser excluido. Utilize a inativacao (RN07).");
         }
