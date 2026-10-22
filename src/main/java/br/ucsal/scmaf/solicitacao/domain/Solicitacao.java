@@ -1,8 +1,11 @@
 package br.ucsal.scmaf.solicitacao.domain;
 
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import br.ucsal.scmaf.acesso.domain.Usuario;
+import br.ucsal.scmaf.core.domain.Auditavel;
 import br.ucsal.scmaf.core.exception.RegraNegocioException;
 import br.ucsal.scmaf.ponto.domain.PontoMonitoramento;
 import jakarta.persistence.Column;
@@ -21,7 +24,7 @@ import jakarta.persistence.Table;
 @Entity 
 @Table (name = "solicitacao")
 @Inheritance (strategy = jakarta.persistence.InheritanceType.JOINED)
-public abstract class Solicitacao {
+public abstract class Solicitacao implements Auditavel {
 
     @Id 
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -93,19 +96,72 @@ public abstract class Solicitacao {
         }
         this.status = StatusSolicitacao.CANCELADA;
     }
+
+    /** RF40: aprovacao pelo colaborador. As regras do ponto (RN11, RN12, RN13) ficam no service. */
+    public void aprovar(Usuario avaliador) {
+        verificarTransicao(StatusSolicitacao.APROVADA, "Apenas solicitações em estado PENDENTE podem ser aprovadas.");
+        registrarAvaliacao(StatusSolicitacao.APROVADA, avaliador);
+    }
+
+    /** RF41 + RN14: reprovar exige justificativa. */
+    public void reprovar(Usuario avaliador, String justificativa) {
+        verificarTransicao(StatusSolicitacao.REPROVADA, "Apenas solicitações em estado PENDENTE podem ser reprovadas.");
+        if (justificativa == null || justificativa.isBlank()) {
+            throw new RegraNegocioException("A justificativa da reprovação é obrigatória.");
+        }
+        registrarAvaliacao(StatusSolicitacao.REPROVADA, avaliador);
+        this.justificativa = justificativa.trim();
+    }
+
+    protected void verificarTransicao(StatusSolicitacao novo, String mensagem) {
+        if (!this.status.podeIrPara(novo)) {
+            throw new RegraNegocioException(mensagem);
+        }
+    }
+
+    protected void mudarStatus(StatusSolicitacao novo) {
+        this.status = novo;
+    }
+
+    private void registrarAvaliacao(StatusSolicitacao novo, Usuario avaliador) {
+        if (avaliador == null) {
+            throw new RegraNegocioException("O avaliador é obrigatório.");
+        }
+        this.status = novo;
+        this.avaliador = avaliador;
+        this.dataAvaliacao = LocalDateTime.now();
+    }
+
+    @Override
+    public String nomeEntidade() {
+        return getClass().getSimpleName();
+    }
+
+    @Override
+    public String identificador() {
+        return String.valueOf(id);
+    }
+
+    @Override
+    public Map<String, Object> estadoAtual() {
+        Map<String, Object> estado = new LinkedHashMap<>();
+        estado.put("id", id);
+        estado.put("status", status);
+        estado.put("pontoId", ponto == null ? null : ponto.getId());
+        estado.put("solicitanteId", solicitante == null ? null : solicitante.getId());
+        estado.put("avaliadorId", avaliador == null ? null : avaliador.getId());
+        estado.put("justificativa", justificativa);
+        estado.put("dataAvaliacao", dataAvaliacao);
+        return estado;
+    }
+
     public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
     public LocalDateTime getDataSolicitacao() { return dataSolicitacao; }
     public StatusSolicitacao getStatus() { return status; }
     public String getJustificativa() { return justificativa; }
-    public void setJustificativa(String justificativa) { this.justificativa = justificativa; }
     public LocalDateTime getDataAvaliacao() { return dataAvaliacao; }
-    public void setDataAvaliacao(LocalDateTime dataAvaliacao) { this.dataAvaliacao = dataAvaliacao; }
     public Usuario getSolicitante() { return solicitante; }
-    public void setSolicitante(Usuario solicitante) { this.solicitante = solicitante; }
     public Usuario getAvaliador() { return avaliador; }
-    public void setAvaliador(Usuario avaliador) { this.avaliador = avaliador; }
     public PontoMonitoramento getPonto() { return ponto; }
-    public void setPonto(PontoMonitoramento ponto) { this.ponto = ponto; }
-
+    protected void setPonto(PontoMonitoramento ponto) { this.ponto = ponto; }
 }

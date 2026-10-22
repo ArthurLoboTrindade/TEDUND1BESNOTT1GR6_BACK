@@ -2,8 +2,10 @@ package br.ucsal.scmaf.solicitacao.web;
 
 import java.util.List;
 
+import br.ucsal.scmaf.solicitacao.dto.ReprovacaoRequestDTO;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -54,6 +56,39 @@ public class SolicitacaoUsoController {
     @PatchMapping("/{id}/cancelar")
     public ResponseEntity<Void> cancelar(@PathVariable Long id, @AuthenticationPrincipal UsuarioAutenticado usuario) {
         servico.cancelar(id, usuario.getId());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PreAuthorize("hasRole('COLABORADOR')")
+    @GetMapping("/pendentes")
+    public List<SolicitacaoUsoResponseDTO> pendentes(@AuthenticationPrincipal  UsuarioAutenticado usuario) {
+        return servico.listarPendentes(usuario.getId());
+    }
+
+    /** RF40 */
+    @PreAuthorize("hasRole('COLABORADOR')")
+    @PatchMapping("/{id}/aprovar")
+    public ResponseEntity<Void> aprovar(@PathVariable Long id, @AuthenticationPrincipal UsuarioAutenticado usuario) {
+        servico.aprovar(id, usuario.getId());
+        return ResponseEntity.noContent().build();
+    }
+
+    /** RF41 / RN14 */
+    @PreAuthorize("hasRole('COLABORADOR')")
+    @PatchMapping("/{id}/reprovar")
+    public ResponseEntity<Void> reprovar(@PathVariable Long id,
+                                         @RequestBody(required = false) ReprovacaoRequestDTO corpo,
+                                         @AuthenticationPrincipal UsuarioAutenticado usuario) {
+        servico.reprovar(id, corpo == null ? null : corpo.justificativa(), usuario.getId());
+        return ResponseEntity.noContent().build();
+    }
+
+    /** RF51 */
+    @PreAuthorize("hasRole('USUARIO')")
+    @PatchMapping("/{id}/confirmar-liberacao")
+    public ResponseEntity<Void> confirmarLiberacao(@PathVariable Long id,
+                                                   @AuthenticationPrincipal UsuarioAutenticado usuario) {
+        servico.confirmarLiberacao(id, usuario.getId());
         return ResponseEntity.noContent().build();
     }
 }
