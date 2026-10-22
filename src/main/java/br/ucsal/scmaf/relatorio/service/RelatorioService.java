@@ -14,6 +14,7 @@ import br.ucsal.scmaf.ponto.dto.PontoResponse;
 import br.ucsal.scmaf.ponto.repository.PontoRepository;
 import br.ucsal.scmaf.relatorio.dto.RelatorioFiscaisResponse;
 import br.ucsal.scmaf.relatorio.dto.RelatorioHierarquicoResponse;
+import br.ucsal.scmaf.relatorio.dto.RelatorioPontosResponse;
 import br.ucsal.scmaf.relatorio.dto.RelatorioSolicitacoesResponse;
 import br.ucsal.scmaf.relatorio.dto.SolicitacaoRelatorioLinha;
 import br.ucsal.scmaf.solicitacao.domain.Solicitacao;
@@ -57,25 +58,27 @@ public class RelatorioService {
     }
 
     /**
-     * RF46 + RN17: os pontos da UC do fiscal logado, ativos e inativos, por sigla.
+     * RF46 + RN17 + RN24: os pontos da UC do fiscal logado, ativos e inativos, por sigla.
      */
-    public List<PontoResponse> pontosDoColaborador(Long usuarioId) {
+    public RelatorioPontosResponse pontosDoColaborador(Long usuarioId, String emissor) {
         Long uc = fiscais.findByUsuarioId(usuarioId)
                 .map(Fiscal::getUnidadeConservacaoId)
                 .orElseThrow(() -> new RegraNegocioException(
                         "Somente um fiscal vinculado a uma UC tem relatorio de pontos (RN17)."));
-        return pontos.daUnidadeConservacao(uc).stream()
+        List<PontoResponse> lista = pontos.daUnidadeConservacao(uc).stream()
                 .map(PontoResponse::de)
                 .toList();
+        return new RelatorioPontosResponse(emissor, LocalDateTime.now(), lista);
     }
 
-    /** RF46: solicitacoes (uso e instalacao) que o colaborador logado aprovou ou reprovou. */
-    public List<SolicitacaoRelatorioLinha> solicitacoesAvaliadasPor(Long avaliadorId) {
-        return solicitacoes.avaliadasPor(avaliadorId,
+    /** RF46 + RN24: solicitacoes (uso e instalacao) que o colaborador logado aprovou ou reprovou. */
+    public RelatorioSolicitacoesResponse solicitacoesAvaliadasPor(Long avaliadorId, String emissor) {
+        List<SolicitacaoRelatorioLinha> linhas = solicitacoes.avaliadasPor(avaliadorId,
                         Set.of(StatusSolicitacao.APROVADA, StatusSolicitacao.REPROVADA, StatusSolicitacao.CONCLUIDA))
                 .stream()
                 .map(RelatorioService::linha)
                 .toList();
+        return new RelatorioSolicitacoesResponse(emissor, LocalDateTime.now(), linhas);
     }
 
     /** RF55 + RN18: solicitacoes (uso e instalacao) do usuario logado, em todos os status. */
