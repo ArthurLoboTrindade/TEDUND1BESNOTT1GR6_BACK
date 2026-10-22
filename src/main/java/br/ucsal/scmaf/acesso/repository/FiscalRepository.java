@@ -7,6 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface FiscalRepository extends BaseRepository<Fiscal> {
@@ -24,4 +25,6 @@ public interface FiscalRepository extends BaseRepository<Fiscal> {
     @Override
     @EntityGraph(attributePaths = { "usuario", "unidadeConservacao" })
     Page<Fiscal> findAll(Specification<Fiscal> spec, Pageable pageable);
+    @EntityGraph(attributePaths = { "usuario", "unidadeConservacao" })
+    List<Fiscal> findAllByOrderByMatriculaAsc();
 }
