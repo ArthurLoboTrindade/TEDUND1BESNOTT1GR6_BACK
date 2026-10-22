@@ -18,7 +18,10 @@ public interface SolicitacaoUsoRepository extends JpaRepository<SolicitacaoUso, 
     List<SolicitacaoUso> findBySolicitanteId(Long solicitanteId);
 
     @EntityGraph(attributePaths = {"ponto", "solicitante"})
-    List<SolicitacaoUso> findByStatusOrderByDataSolicitacaoAsc(StatusSolicitacao status);
+    @Query("SELECT s FROM SolicitacaoUso s WHERE s.status = :status "
+            + "AND s.ponto.unidadeConservacao.id = :unidadeConservacaoId ORDER BY s.dataSolicitacao")
+    List<SolicitacaoUso> findByStatusAndPontoUnidadeConservacaoIdOrderByDataSolicitacaoAsc(
+            @Param("status") StatusSolicitacao status, @Param("unidadeConservacaoId") Long unidadeConservacaoId);
 
     @Query("SELECT s FROM SolicitacaoUso s WHERE s.ponto.id = :pontoId AND s.dataUso = :dataUso AND s.status = :status")
     List<SolicitacaoUso> findConflitos(@Param("pontoId") Long pontoId,

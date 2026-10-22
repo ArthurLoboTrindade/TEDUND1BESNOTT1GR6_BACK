@@ -61,8 +61,8 @@ public class SolicitacaoUsoController {
 
     @PreAuthorize("hasRole('COLABORADOR')")
     @GetMapping("/pendentes")
-    public List<SolicitacaoUsoResponseDTO> pendentes() {
-        return servico.listarPendentes();
+    public List<SolicitacaoUsoResponseDTO> pendentes(@AuthenticationPrincipal  UsuarioAutenticado usuario) {
+        return servico.listarPendentes(usuario.getId());
     }
 
     /** RF40 */

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -29,6 +30,12 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import br.ucsal.scmaf.acesso.repository.UsuarioRepository;
+import br.ucsal.scmaf.acesso.domain.Fiscal;
+import br.ucsal.scmaf.acesso.repository.FiscalRepository;
+import br.ucsal.scmaf.cadastro.domain.OrgaoAmbientalGestor;
+import br.ucsal.scmaf.cadastro.domain.Responsavel;
+import br.ucsal.scmaf.cadastro.domain.UnidadeConservacao;
+import org.springframework.test.util.ReflectionTestUtils;
 import br.ucsal.scmaf.core.exception.RecursoNaoEncontradoException;
 import br.ucsal.scmaf.ponto.repository.PontoRepository;
 import br.ucsal.scmaf.solicitacao.domain.SolicitacaoUso;
@@ -58,11 +65,32 @@ class SolicitacaoUsoServiceTest {
     @Mock
     AuditoriaService auditoria;
 
+    @Mock
+    FiscalRepository fiscais;
+
     SolicitacaoUsoService service;
+
+    private static final UnidadeConservacao UC_A = uc(50L, "UC-A");
+    private static final UnidadeConservacao UC_B = uc(60L, "UC-B");
 
     @BeforeEach
     void preparar() {
-        service = new SolicitacaoUsoService(solicitacoes, pontos, usuarios, new ValidadorSobreposicao(), entityManager, auditoria);
+        service = new SolicitacaoUsoService(solicitacoes, pontos, usuarios, new ValidadorSobreposicao(), entityManager,
+                auditoria, fiscais);
+        // lenient: nem todo teste avalia, entao nem todo teste consulta o fiscal
+        lenient().when(fiscais.findByUsuarioId(5L)).thenReturn(Optional.of(fiscal(5L, UC_A)));
+    }
+
+    private static UnidadeConservacao uc(Long id, String sigla) {
+        Responsavel pessoa = new Responsavel("Pessoa", null, null, null);
+        UnidadeConservacao uc = new UnidadeConservacao(sigla, "UC " + sigla, null, pessoa,
+                new OrgaoAmbientalGestor("OAG", "Orgao", null, pessoa));
+        ReflectionTestUtils.setField(uc, "id", id);
+        return uc;
+    }
+
+    private static Fiscal fiscal(Long usuarioId, UnidadeConservacao uc) {
+        return new Fiscal(usuario(usuarioId), "F-" + usuarioId, uc);
     }
 
     private static SolicitacaoUsoRequestDTO pedido(Long pontoId) {
@@ -71,7 +99,9 @@ class SolicitacaoUsoServiceTest {
 
     /** Solicitacao pendente do usuario 1. */
     private static SolicitacaoUso doUsuario1() {
-        return new SolicitacaoUso(torre(1L, "T-01"), usuario(1L), AMANHA, LocalTime.of(7, 0), LocalTime.of(9, 0));
+        PontoMonitoramento ponto = torre(1L, "T-01");
+        ponto.vincularUnidade(UC_A);
+        return new SolicitacaoUso(ponto, usuario(1L), AMANHA, LocalTime.of(7, 0), LocalTime.of(9, 0));
     }
 
     @Test
@@ -127,10 +157,10 @@ class SolicitacaoUsoServiceTest {
 
     @Test
     void listarPendentesBuscaSoPendentes() { // RF39
-        when(solicitacoes.findByStatusOrderByDataSolicitacaoAsc(StatusSolicitacao.PENDENTE))
+        when(solicitacoes.findByStatusAndPontoUnidadeConservacaoIdOrderByDataSolicitacaoAsc(StatusSolicitacao.PENDENTE, 50L))
                 .thenReturn(List.of(doUsuario1()));
 
-        assertThat(service.listarPendentes()).hasSize(1);
+        assertThat(service.listarPendentes(5L)).hasSize(1);
     }
 
     @Test
@@ -264,5 +294,35 @@ class SolicitacaoUsoServiceTest {
 
         assertThatThrownBy(() -> service.confirmarLiberacao(10L, 2L))
                 .isInstanceOf(RecursoNaoEncontradoException.class);
+    }
+
+    @Test
+    void aprovarSolicitacaoDeOutraUcResponde404() {
+        SolicitacaoUso s = doUsuario1(); // ponto da UC-A
+        when(fiscais.findByUsuarioId(6L)).thenReturn(Optional.of(fiscal(6L, UC_B)));
+        when(solicitacoes.findById(10L)).thenReturn(Optional.of(s));
+
+        assertThatThrownBy(() -> service.aprovar(10L, 6L)).isInstanceOf(RecursoNaoEncontradoException.class);
+        assertThat(s.getStatus()).isEqualTo(StatusSolicitacao.PENDENTE);
+        assertThat(s.getPonto().getDisponibilidade()).isEqualTo(StatusDisponibilidade.DISPONIVEL);
+    }
+
+    @Test
+    void reprovarSolicitacaoDeOutraUcResponde404() {
+        SolicitacaoUso s = doUsuario1();
+        when(fiscais.findByUsuarioId(6L)).thenReturn(Optional.of(fiscal(6L, UC_B)));
+        when(solicitacoes.findById(10L)).thenReturn(Optional.of(s));
+
+        assertThatThrownBy(() -> service.reprovar(10L, "motivo", 6L)).isInstanceOf(RecursoNaoEncontradoException.class);
+        assertThat(s.getStatus()).isEqualTo(StatusSolicitacao.PENDENTE);
+    }
+
+    @Test
+    void colaboradorSemFiscalNaoAvaliaNemVeAFila() { // usuario 7 nao e fiscal
+        when(solicitacoes.findById(10L)).thenReturn(Optional.of(doUsuario1()));
+
+        assertThatThrownBy(() -> service.aprovar(10L, 7L)).isInstanceOf(RegraNegocioException.class);
+        assertThatThrownBy(() -> service.reprovar(10L, "motivo", 7L)).isInstanceOf(RegraNegocioException.class);
+        assertThatThrownBy(() -> service.listarPendentes(7L)).isInstanceOf(RegraNegocioException.class);
     }
 }
