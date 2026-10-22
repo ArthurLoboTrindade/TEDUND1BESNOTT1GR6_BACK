@@ -21,4 +21,9 @@ public interface SolicitacaoRepository extends JpaRepository<Solicitacao, Long> 
             + "ORDER BY s.dataAvaliacao DESC")
     List<Solicitacao> avaliadasPor(@Param("avaliadorId") Long avaliadorId,
                                    @Param("status") Collection<StatusSolicitacao> status);
+
+    /** RF55 + RN18: as solicitacoes (uso e instalacao) do usuario, em todos os status, da mais recente para a mais antiga. */
+    @EntityGraph(attributePaths = {"ponto", "solicitante"})
+    @Query("SELECT s FROM Solicitacao s WHERE s.solicitante.id = :solicitanteId ORDER BY s.dataSolicitacao DESC")
+    List<Solicitacao> doSolicitante(@Param("solicitanteId") Long solicitanteId);
 }
