@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 import java.util.List;
 import java.util.Set;
 
+import br.ucsal.scmaf.solicitacao.repository.SolicitacaoRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -45,12 +46,13 @@ class RelatorioAdministradorTest {
     @Mock UnidadeConservacaoRepository unidades;
     @Mock AreaManejoRepository areas;
     @Mock FiscalRepository fiscais;
+    @Mock SolicitacaoRepository solicitacoes;
 
     RelatorioService service;
 
     @BeforeEach
     void preparar() {
-        service = new RelatorioService(pontos, orgaos, unidades, areas, fiscais);
+        service = new RelatorioService(pontos, orgaos, unidades, areas, fiscais, solicitacoes);
     }
 
     // ---------- fabricas (o id vem da EntidadeBase, sem setter) ----------

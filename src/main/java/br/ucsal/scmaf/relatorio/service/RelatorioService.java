@@ -8,10 +8,18 @@ import br.ucsal.scmaf.cadastro.domain.UnidadeConservacao;
 import br.ucsal.scmaf.cadastro.repository.AreaManejoRepository;
 import br.ucsal.scmaf.cadastro.repository.OrgaoGestorRepository;
 import br.ucsal.scmaf.cadastro.repository.UnidadeConservacaoRepository;
+import br.ucsal.scmaf.core.exception.RegraNegocioException;
+import br.ucsal.scmaf.ponto.domain.DadosSoftware;
 import br.ucsal.scmaf.ponto.dto.PontoResponse;
 import br.ucsal.scmaf.ponto.repository.PontoRepository;
 import br.ucsal.scmaf.relatorio.dto.RelatorioFiscaisResponse;
 import br.ucsal.scmaf.relatorio.dto.RelatorioHierarquicoResponse;
+import br.ucsal.scmaf.relatorio.dto.SolicitacaoRelatorioLinha;
+import br.ucsal.scmaf.solicitacao.domain.Solicitacao;
+import br.ucsal.scmaf.solicitacao.domain.SolicitacaoInstalacao;
+import br.ucsal.scmaf.solicitacao.domain.SolicitacaoUso;
+import br.ucsal.scmaf.solicitacao.domain.StatusSolicitacao;
+import br.ucsal.scmaf.solicitacao.repository.SolicitacaoRepository;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,7 +28,10 @@ import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
+
+import static br.ucsal.scmaf.solicitacao.domain.StatusSolicitacao.*;
 
 @Service
 @Transactional(readOnly = true)
@@ -33,25 +44,63 @@ public class RelatorioService {
     private final UnidadeConservacaoRepository unidades;
     private final AreaManejoRepository areas;
     private final FiscalRepository fiscais;
+    private final SolicitacaoRepository solicitacoes;
+
 
     public RelatorioService(PontoRepository pontos, OrgaoGestorRepository orgaos,
-                            UnidadeConservacaoRepository unidades, AreaManejoRepository areas, FiscalRepository fiscais) {
+                            UnidadeConservacaoRepository unidades, AreaManejoRepository areas, FiscalRepository fiscais, SolicitacaoRepository solicitacoes) {
         this.pontos = pontos;
         this.orgaos = orgaos;
         this.unidades = unidades;
         this.areas = areas;
         this.fiscais = fiscais;
+        this.solicitacoes = solicitacoes;
     }
 
     /**
      * RF46 (parte dos pontos): todos os pontos cadastrados, ativos e inativos, por sigla.
      * PENDENTE RN17: so os pontos da UC do colaborador, quando o ponto tiver UC (BACK #46).
      */
-    public List<PontoResponse> pontosDoColaborador() {
-        return pontos.findAll(POR_SIGLA).stream()
+    public List<PontoResponse> pontosDoColaborador(Long usuarioId) {
+        Long uc = fiscais.findByUsuarioId(usuarioId)
+                .map(Fiscal::getUnidadeConservacaoId)
+                .orElseThrow(() -> new RegraNegocioException(
+                        "Somente um fiscal vinculado a uma UC tem relatorio de pontos (RN17)."));
+        return pontos.daUnidadeConservacao(uc).stream()
                 .map(PontoResponse::de)
                 .toList();
     }
+
+    /** RF46: solicitacoes (uso e instalacao) que o colaborador logado aprovou ou reprovou. */
+    public List<SolicitacaoRelatorioLinha> solicitacoesAvaliadasPor(Long avaliadorId) {
+        return solicitacoes.avaliadasPor(avaliadorId,
+                        Set.of(StatusSolicitacao.APROVADA, StatusSolicitacao.REPROVADA, StatusSolicitacao.CONCLUIDA))
+                .stream()
+                .map(RelatorioService::linha)
+                .toList();
+    }
+
+    static SolicitacaoRelatorioLinha linha(Solicitacao s) {
+        String resultado = switch (s.getStatus()) {
+            case APROVADA, CONCLUIDA -> "APROVADA";
+            case REPROVADA -> "REPROVADA";
+            default -> null;
+        };
+        if (s instanceof SolicitacaoUso uso) {
+            return new SolicitacaoRelatorioLinha(uso.getId(), "USO", uso.getPonto().getSigla(),
+                    uso.getSolicitante().getNome(), uso.getDataUso(), uso.getHoraInicio(), uso.getHoraFim(),
+                    List.of(), List.of(), uso.getStatus(), resultado, uso.getJustificativa(),
+                    uso.getDataSolicitacao(), uso.getDataAvaliacao());
+        }
+        SolicitacaoInstalacao inst = (SolicitacaoInstalacao) s;
+        return new SolicitacaoRelatorioLinha(inst.getId(), "INSTALACAO", inst.getPonto().getSigla(),
+                inst.getSolicitante().getNome(), null, null, null,
+                inst.getEquipamentos().stream().map(Enum::name).sorted().toList(),
+                inst.getSoftwares().stream().map(DadosSoftware::getNome).toList(),
+                inst.getStatus(), resultado, inst.getJustificativa(),
+                inst.getDataSolicitacao(), inst.getDataAvaliacao());
+    }
+
     /**
      * RF30 + RN24: OAG -> UC -> Areas, ativos e inativos, tudo por sigla.
      */

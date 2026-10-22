@@ -4,6 +4,7 @@ import br.ucsal.scmaf.acesso.service.UsuarioAutenticado;
 import br.ucsal.scmaf.ponto.dto.PontoResponse;
 import br.ucsal.scmaf.relatorio.dto.RelatorioFiscaisResponse;
 import br.ucsal.scmaf.relatorio.dto.RelatorioHierarquicoResponse;
+import br.ucsal.scmaf.relatorio.dto.SolicitacaoRelatorioLinha;
 import br.ucsal.scmaf.relatorio.service.RelatorioService;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,10 +23,16 @@ public class RelatorioController {
         this.relatorios = relatorios;
     }
 
-    /** RF46 (parte dos pontos). */
+    /** RF46 + RN17: pontos da UC do fiscal logado. */
     @GetMapping("/colaborador/pontos")
-    public List<PontoResponse> pontosDoColaborador() {
-        return relatorios.pontosDoColaborador();
+    public List<PontoResponse> pontosDoColaborador(@AuthenticationPrincipal UsuarioAutenticado usuario) {
+        return relatorios.pontosDoColaborador(usuario.getId());
+    }
+
+    /** RF46: solicitacoes aprovadas e reprovadas pelo colaborador logado. */
+    @GetMapping("/colaborador/solicitacoes")
+    public List<SolicitacaoRelatorioLinha> solicitacoesAvaliadas(@AuthenticationPrincipal UsuarioAutenticado usuario) {
+        return relatorios.solicitacoesAvaliadasPor(usuario.getId());
     }
 
     /** RF30 + RN24. A rota /administrador/** ja e so do ADMINISTRADOR no SecurityConfig. */
