@@ -26,9 +26,12 @@ spring:
     time-zone: America/Bahia
     date-format: yyyy-MM-dd'T'HH:mm:ss
   web:
+    locale: pt_BR
+    locale-resolver: fixed
     error:
       include-stacktrace: never
       include-exception: false
+
 
 server:
   port: 8080
