@@ -58,7 +58,9 @@ public class SolicitacaoUsoService {
 
         // RN20 (ponto inativo) e RN22 (data) ficam no construtor do teu Solicitacao
         SolicitacaoUso nova = new SolicitacaoUso(ponto, solicitante, dto.dataUso(), dto.horaInicio(), dto.horaFim());
-        return SolicitacaoUsoResponseDTO.de(solicitacoes.save(nova));
+        SolicitacaoUso salva = solicitacoes.save(nova);
+        auditoria.registrar(AcaoAuditoria.CRIACAO, salva, Map.of(), usuarioId); // RF28
+        return SolicitacaoUsoResponseDTO.de(salva);
     }
 
     /** RF48 + RN19: edita so enquanto PENDENTE; de outra pessoa responde 404 (RN18). */
@@ -67,14 +69,19 @@ public class SolicitacaoUsoService {
         SolicitacaoUso solicitacao = daPropriaPessoa(id, usuarioId);
         PontoMonitoramento ponto = pontos.findById(dto.pontoId())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Ponto de monitoramento", dto.pontoId()));
+        Map<String, Object> anterior = solicitacao.estadoAtual();
         solicitacao.alterar(ponto, dto.dataUso(), dto.horaInicio(), dto.horaFim());
+        auditoria.registrar(AcaoAuditoria.ALTERACAO, solicitacao, anterior, usuarioId); // RF28
         return SolicitacaoUsoResponseDTO.de(solicitacao);
     }
 
     /** RF49 + RN18: so o proprio solicitante cancela; de outra pessoa responde 404. */
     @Transactional
     public void cancelar(Long id, Long usuarioId) {
-        daPropriaPessoa(id, usuarioId).cancelar();
+        SolicitacaoUso solicitacao = daPropriaPessoa(id, usuarioId);
+        Map<String, Object> anterior = solicitacao.estadoAtual();
+        solicitacao.cancelar();
+        auditoria.registrar(AcaoAuditoria.CANCELAMENTO, solicitacao, anterior, usuarioId); // RF28
     }
 
     /** RF50: as solicitacoes do usuario logado. */
