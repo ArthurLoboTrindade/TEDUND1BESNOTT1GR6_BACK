@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import br.ucsal.scmaf.solicitacao.repository.SolicitacaoInstalacaoRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -59,11 +60,14 @@ class PontoServiceTest {
     @Mock
     SolicitacaoUsoRepository solicitacoes;
 
+    @Mock
+    SolicitacaoInstalacaoRepository instalacoes;
+
     PontoService service;
 
     @BeforeEach
     void criarService() {
-        service = new PontoService(repository, fiscais, usuarioLogado, solicitacoes);
+        service = new PontoService(repository, fiscais, usuarioLogado, solicitacoes, instalacoes);
         service.setAuditoriaService(auditoriaService);
         service.setUsuarioLogado(usuarioLogado);
     }
@@ -222,6 +226,20 @@ class PontoServiceTest {
         service.excluir(7L);
 
         verify(repository).delete(ponto);
+    }
+
+    @Test
+    void excluirPontoSoComPedidoDeInstalacaoRecusa() {
+        UnidadeConservacao uc = uc(5L, true);
+        fiscalLogadoNa(uc);
+        when(repository.findById(7L)).thenReturn(Optional.of(pontoDa(uc, "PT-01")));
+        when(solicitacoes.existsByPontoId(7L)).thenReturn(false);
+        when(instalacoes.existsByPontoId(7L)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.excluir(7L))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessageContaining("RN07");
+        verify(repository, never()).delete(any(PontoMonitoramento.class));
     }
 
     @Test

@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import br.ucsal.scmaf.acesso.domain.Usuario;
@@ -90,6 +91,15 @@ public class SolicitacaoInstalacao extends Solicitacao {
         if (!url.startsWith("http://") && !url.startsWith("https://")) {
             throw new RegraNegocioException("URL de download deve começar com http:// ou https:// (RNF15).");
         }
+    }
+
+    @Override
+    public Map<String, Object> estadoAtual() {
+        Map<String, Object> estado = super.estadoAtual();
+        estado.put("equipamentos", equipamentos.stream().map(Enum::name).sorted().toList());
+        estado.put("softwares", softwares.stream().map(DadosSoftware::getNome).toList());
+        estado.put("dataInstalacao", dataInstalacao);
+        return estado;
     }
 
     public Set<TipoEquipamento> getEquipamentos() { return Set.copyOf(equipamentos); }

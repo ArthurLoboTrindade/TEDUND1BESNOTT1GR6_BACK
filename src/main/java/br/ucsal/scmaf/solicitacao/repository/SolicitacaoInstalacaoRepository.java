@@ -10,4 +10,5 @@ import java.util.List;
 public interface SolicitacaoInstalacaoRepository extends JpaRepository<SolicitacaoInstalacao, Long> {
 
     List<SolicitacaoInstalacao> findBySolicitanteId(Long solicitanteId);
+    boolean existsByPontoId(Long pontoId);
 }

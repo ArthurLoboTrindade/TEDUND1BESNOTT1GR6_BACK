@@ -5,6 +5,7 @@ import static br.ucsal.scmaf.solicitacao.SolicitacaoUsoTest.usuario;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -12,6 +13,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+import br.ucsal.scmaf.auditoria.domain.AcaoAuditoria;
+import br.ucsal.scmaf.auditoria.service.AuditoriaService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -42,11 +45,14 @@ class SolicitacaoInstalacaoServiceTest {
     @Mock
     UsuarioRepository usuarios;
 
+    @Mock
+    AuditoriaService auditoria;
+
     SolicitacaoInstalacaoService service;
 
     @BeforeEach
     void preparar() {
-        service = new SolicitacaoInstalacaoService(solicitacoes, pontos, usuarios);
+        service = new SolicitacaoInstalacaoService(solicitacoes, pontos, usuarios, auditoria);
     }
 
     private static SolicitacaoInstalacaoRequestDTO pedido(Long pontoId) {
@@ -72,6 +78,7 @@ class SolicitacaoInstalacaoServiceTest {
         assertThat(resposta.solicitanteId()).isEqualTo(1L);
         assertThat(resposta.softwares()).hasSize(1);
         assertThat(resposta.equipamentos()).containsExactly(TipoEquipamento.CAMERA);
+        verify(auditoria).registrar(eq(AcaoAuditoria.CRIACAO), any(), any(), eq(1L));
     }
 
     @Test
@@ -107,6 +114,7 @@ class SolicitacaoInstalacaoServiceTest {
 
         assertThat(resposta.pontoSigla()).isEqualTo("T-02");
         assertThat(resposta.softwares()).hasSize(1);
+        verify(auditoria).registrar(eq(AcaoAuditoria.ALTERACAO), any(), any(), eq(1L));
     }
 
     @Test
@@ -117,6 +125,7 @@ class SolicitacaoInstalacaoServiceTest {
         service.cancelar(10L, 1L);
 
         assertThat(s.getStatus()).isEqualTo(StatusSolicitacao.CANCELADA);
+        verify(auditoria).registrar(eq(AcaoAuditoria.CANCELAMENTO), eq(s), any(), eq(1L));
     }
 
     @Test
