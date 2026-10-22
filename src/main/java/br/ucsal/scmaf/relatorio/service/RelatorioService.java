@@ -14,6 +14,7 @@ import br.ucsal.scmaf.ponto.dto.PontoResponse;
 import br.ucsal.scmaf.ponto.repository.PontoRepository;
 import br.ucsal.scmaf.relatorio.dto.RelatorioFiscaisResponse;
 import br.ucsal.scmaf.relatorio.dto.RelatorioHierarquicoResponse;
+import br.ucsal.scmaf.relatorio.dto.RelatorioSolicitacoesResponse;
 import br.ucsal.scmaf.relatorio.dto.SolicitacaoRelatorioLinha;
 import br.ucsal.scmaf.solicitacao.domain.Solicitacao;
 import br.ucsal.scmaf.solicitacao.domain.SolicitacaoInstalacao;
@@ -75,6 +76,12 @@ public class RelatorioService {
                 .stream()
                 .map(RelatorioService::linha)
                 .toList();
+    }
+
+    /** RF55 + RN18: solicitacoes (uso e instalacao) do usuario logado, em todos os status. */
+    public RelatorioSolicitacoesResponse solicitacoesDoUsuario(Long usuarioId, String emissor) {
+        List<SolicitacaoRelatorioLinha> linhas =solicitacoes.doSolicitante(usuarioId).stream().map(RelatorioService::linha).toList();
+        return new RelatorioSolicitacoesResponse(emissor, LocalDateTime.now(), linhas);
     }
 
     static SolicitacaoRelatorioLinha linha(Solicitacao s) {

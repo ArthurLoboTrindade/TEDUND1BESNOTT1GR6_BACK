@@ -4,6 +4,7 @@ import br.ucsal.scmaf.acesso.service.UsuarioAutenticado;
 import br.ucsal.scmaf.ponto.dto.PontoResponse;
 import br.ucsal.scmaf.relatorio.dto.RelatorioFiscaisResponse;
 import br.ucsal.scmaf.relatorio.dto.RelatorioHierarquicoResponse;
+import br.ucsal.scmaf.relatorio.dto.RelatorioSolicitacoesResponse;
 import br.ucsal.scmaf.relatorio.dto.SolicitacaoRelatorioLinha;
 import br.ucsal.scmaf.relatorio.service.RelatorioService;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -33,6 +34,12 @@ public class RelatorioController {
     @GetMapping("/colaborador/solicitacoes")
     public List<SolicitacaoRelatorioLinha> solicitacoesAvaliadas(@AuthenticationPrincipal UsuarioAutenticado usuario) {
         return relatorios.solicitacoesAvaliadasPor(usuario.getId());
+    }
+
+    /** RF55 + RN18. A rota /usuario/** ja e so do USUARIO no SecurityConfig. */
+    @GetMapping("/usuario/solicitacoes")
+    public RelatorioSolicitacoesResponse solicitacoesDoUsuario(@AuthenticationPrincipal UsuarioAutenticado usuario) {
+        return relatorios.solicitacoesDoUsuario(usuario.getId(), usuario.getNome());
     }
 
     /** RF30 + RN24. A rota /administrador/** ja e so do ADMINISTRADOR no SecurityConfig. */
